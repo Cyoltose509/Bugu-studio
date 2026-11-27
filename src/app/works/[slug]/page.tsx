@@ -24,6 +24,7 @@ import ProjectLikeButton from "@/components/projects/ProjectLikeButton";
 import { RichContent } from "@/components/ui/RichContent";
 import LinkIcon from "@/components/icons/LinkIcon";
 import TrophyIcon from "@/components/icons/TrophyIcon";
+import HourglassNotDone from "@/components/icons/fluent/hourglass-not-done";
 import ProjectQuickLinks from "@/components/works/ProjectQuickLinks";
 import LogoLoading from "@/components/ui/LogoLoading";
 import PrefetchNav from "@/components/works/PrefetchNav";
@@ -335,7 +336,7 @@ async function WorkDetailContent({ params, searchParams }: PageProps) {
       {/* 待审核横幅 */}
       {isPending && (
         <div className="rounded-xl border p-4 mb-6 flex items-center gap-3 border-amber-200 bg-amber-50">
-          <span className="text-xl">⏳</span>
+          <HourglassNotDone size={22} />
           <div>
             <div className="font-medium text-sm text-orange-700">
               {pendingInfo ? t(lang, pendingInfo.title) : project.status}

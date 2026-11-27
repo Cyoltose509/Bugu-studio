@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Wastebasket from "@/components/icons/fluent/wastebasket";
 
 export default function AuditLogDeletePanel({ total }: { total: number }) {
   const router = useRouter();
@@ -54,7 +55,7 @@ export default function AuditLogDeletePanel({ total }: { total: number }) {
             disabled={deleting || total === 0}
             className="text-xs px-3 py-1.5 rounded-lg border transition-colors disabled:opacity-50 border-brand-border-subtle text-brand-text-muted bg-card"
           >
-            🗑️ 删除末尾 N 条
+            <Wastebasket size={12} /> 删除末尾 N 条
           </button>
         ) : (
           <div className="flex items-center gap-2 flex-wrap">
@@ -101,7 +102,7 @@ export default function AuditLogDeletePanel({ total }: { total: number }) {
             disabled={deleting || total === 0}
             className="text-xs px-3 py-1.5 rounded-lg border transition-colors disabled:opacity-50 border-[var(--ui-bg-red-light)] text-[var(--ui-text-red)] bg-card"
           >
-            🗑️ 删除全部
+            <Wastebasket size={12} /> 删除全部
           </button>
         ) : (
           <div className="flex items-center gap-2 flex-wrap">

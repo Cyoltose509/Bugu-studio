@@ -8,6 +8,7 @@ import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useLang } from "@/lib/i18n/LangProvider";
+import Warning from "@/components/icons/fluent/warning";
 import { t } from "@/lib/i18n/dict";
 
 const errorMessages: Record<string, string> = {
@@ -25,7 +26,7 @@ function AuthErrorContent() {
   return (
     <div className="min-h-[80vh] flex items-center justify-center">
       <div className="w-full max-w-md bg-gray-900 border border-white/10 rounded-xl p-8 text-center">
-        <div className="text-4xl mb-4">⚠️</div>
+        <div className="mb-4 flex justify-center"><Warning size={40} /></div>
         <h1 className="text-xl font-bold text-white mb-2">出错了</h1>
         <p className="text-gray-400 text-sm mb-6">
           {errorMessages[error] || errorMessages.Default}

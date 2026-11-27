@@ -4,6 +4,14 @@
  */
 
 import {prisma} from "@/lib/db/prisma";
+import type {ReactNode} from "react";
+import FileFolder from "@/components/icons/fluent/file-folder";
+import OpticalDisk from "@/components/icons/fluent/optical-disk";
+import OpenFileFolder from "@/components/icons/fluent/open-file-folder";
+import BustInSilhouette from "@/components/icons/fluent/bust-in-silhouette";
+import PackageEmoji from "@/components/icons/fluent/package";
+import FileCabinet from "@/components/icons/fluent/file-cabinet";
+import Envelope from "@/components/icons/fluent/envelope";
 import Link from "next/link";
 import {S3Client, ListObjectsV2Command} from "@aws-sdk/client-s3";
 import OrphanFilesDetector from "@/components/admin/OrphanFilesDetector";
@@ -115,16 +123,16 @@ export default async function R2MonitorPage() {
                 <Link href="/admin/monitoring" className="text-sm hover:underline text-brand-blue">
                     ← 监控总览
                 </Link>
-                <h1 className="text-2xl font-bold text-brand-navy">☁️ R2 对象存储</h1>
+                <h1 className="flex items-center gap-2 text-2xl font-bold text-brand-navy"><PackageEmoji size={24} />R2 对象存储</h1>
                 {/* 子页面快捷入口 */}
                 <div className="ml-auto flex gap-2">
                     <Link href="/admin/monitoring/supabase"
                           className="text-xs px-3 py-1.5 rounded-lg border transition-colors hover:bg-gray-50 border-brand-border-subtle text-brand-text-body">
-                        🗄️ 数据库管理
+                        <FileCabinet size={14} /> 数据库管理
                     </Link>
                     <Link href="/admin/monitoring/resend"
                           className="text-xs px-3 py-1.5 rounded-lg border transition-colors hover:bg-gray-50 border-brand-border-subtle text-brand-text-body">
-                        ✉️ 邮件监控
+                        <Envelope size={14} /> 邮件监控
                     </Link>
                 </div>
             </div>
@@ -137,10 +145,10 @@ export default async function R2MonitorPage() {
                 <>
                     {/* 概览卡片 */}
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-                        <StatCard label="总文件数" value={stats.totalObjects.toLocaleString()} icon="📁" colorClass="text-[#F6821F]"/>
-                        <StatCard label="总存储量" value={stats.totalSizeFormatted} icon="💿" colorClass="text-brand-blue"/>
-                        <StatCard label="目录数" value={String(stats.byFolder.length)} icon="📂" colorClass="text-brand-green"/>
-                        <StatCard label="DB 头像记录" value={String(userAvatarCount)} icon="👤" colorClass="text-[#E8A040]"/>
+                        <StatCard label="总文件数" value={stats.totalObjects.toLocaleString()} icon={<FileFolder size={20} />} colorClass="text-[#F6821F]"/>
+                        <StatCard label="总存储量" value={stats.totalSizeFormatted} icon={<OpticalDisk size={20} />} colorClass="text-brand-blue"/>
+                        <StatCard label="目录数" value={String(stats.byFolder.length)} icon={<OpenFileFolder size={20} />} colorClass="text-brand-green"/>
+                        <StatCard label="DB 头像记录" value={String(userAvatarCount)} icon={<BustInSilhouette size={20} />} colorClass="text-[#E8A040]"/>
                     </div>
 
                     {/* 配置信息 */}
@@ -210,11 +218,11 @@ export default async function R2MonitorPage() {
     );
 }
 
-function StatCard({label, value, icon, colorClass}: { label: string; value: string; icon: string; colorClass: string }) {
+function StatCard({label, value, icon, colorClass}: { label: string; value: string; icon: ReactNode; colorClass: string }) {
     return (
         <div className="bg-card border rounded-xl p-4 shadow-sm border-brand-border-subtle">
             <div className="flex items-center gap-2 mb-2">
-                <span className="text-xl">{icon}</span>
+                {icon}
                 <span className="text-xs text-brand-text-secondary">{label}</span>
             </div>
             <div className={`text-2xl font-bold ${colorClass}`}>{value}</div>

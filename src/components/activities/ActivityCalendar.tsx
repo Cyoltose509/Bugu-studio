@@ -9,6 +9,7 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "@/components/ui/SiteImage";
+import FluentLink from "@/components/icons/fluent/link";
 import ActivityTypeCorner from "@/components/activities/ActivityTypeCorner";
 import PlusIcon from "@/components/ui/PlusIcon";
 import { DEFAULT_ACTIVITY_COVER } from "@/lib/activities/constants";
@@ -451,7 +452,7 @@ export default function ActivityCalendar({
                       </div>
                       {act.meetingUrl && act.type !== "COURSE" && act.type !== "ENGINE_COURSE" && act.type !== "RECOMMENDATION" && (
                         <div className="absolute bottom-1.5 right-1.5 z-10 text-[9px] px-1.5 py-0.5 rounded-full bg-black/40 text-white backdrop-blur-sm">
-                          {t(lang, "activity.online")}
+                          <FluentLink size={12} /> {t(lang, "activity.online")}
                         </div>
                       )}
                     </div>

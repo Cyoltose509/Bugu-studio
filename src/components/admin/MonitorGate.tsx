@@ -6,6 +6,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import MonitoringPasswordCard from "@/components/admin/MonitoringPasswordCard";
+import Locked from "@/components/icons/fluent/locked";
 
 export default function MonitorGate({ children }: { children: React.ReactNode }) {
   const [granted, setGranted] = useState(false);
@@ -75,7 +76,7 @@ export default function MonitorGate({ children }: { children: React.ReactNode })
     <div className="min-h-[60vh] flex items-center justify-center">
       <div className="bg-card rounded-xl border border-brand-border-subtle p-8 shadow-sm max-w-md w-full">
         <div className="text-center mb-6">
-          <div className="text-4xl mb-3">🔒</div>
+          <div className="mb-3 flex justify-center"><Locked size={40} /></div>
           <h2 className="text-xl font-bold mb-2 text-brand-navy">监控总览</h2>
           <p className="text-sm text-brand-orange">涉及到网站后台重要数据</p>
           <p className="text-xs mt-2 text-brand-text-muted">请输入监控密码以继续</p>

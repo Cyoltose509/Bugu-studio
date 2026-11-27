@@ -1,6 +1,7 @@
 import Link from "next/link";
 import SafeImage from "@/components/ui/SafeImage";
 import { TagChip } from "@/components/tags/TagChip";
+import VideoGame from "@/components/icons/fluent/video-game";
 import { toPlainCardText } from "@/lib/rich-content";
 import { sortProjectTagsEngineFirst } from "@/lib/tags/engine-tags";
 import { t } from "@/lib/i18n/dict";
@@ -62,8 +63,8 @@ export default function ShowcaseRowCard({
             className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
           />
         ) : (
-          <div className="flex h-full min-h-[140px] w-full items-center justify-center bg-brand-surface text-3xl opacity-40">
-            🎮
+          <div className="flex h-full min-h-[140px] w-full items-center justify-center bg-brand-surface opacity-40">
+            <VideoGame size={32} />
           </div>
         )}
         <span className="absolute left-2 top-2 rounded bg-black/55 px-2 py-0.5 text-xs text-white">

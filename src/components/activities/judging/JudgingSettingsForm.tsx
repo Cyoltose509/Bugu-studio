@@ -3,6 +3,10 @@
 import { useState, useTransition } from "react";
 import { updateJudgingSettings } from "@/lib/actions/judging";
 import { useLang } from "@/lib/i18n/LangProvider";
+import Eye from "@/components/icons/fluent/eye";
+import Locked from "@/components/icons/fluent/locked";
+import FluentLink from "@/components/icons/fluent/link";
+import Gear from "@/components/icons/fluent/gear";
 
 export function JudgingSettingsForm({
   activityId,
@@ -65,12 +69,12 @@ export function JudgingSettingsForm({
               ? "bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20"
               : "bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20"
           }`}>
-            {isPublic ? `👁️ ${t("judging.public")}` : `🔒 ${t("judging.private")}`}
+            {isPublic ? <><Eye size={12} /> {t("judging.public")}</> : <><Locked size={12} /> {t("judging.private")}</>}
           </span>
 
           {externalUrl && mode === "EXTERNAL" && (
             <span className="text-brand-text-muted truncate max-w-xs" title={externalUrl}>
-              🔗 {externalUrl}
+              <FluentLink size={12} /> {externalUrl}
             </span>
           )}
         </div>
@@ -80,7 +84,7 @@ export function JudgingSettingsForm({
           onClick={() => setIsOpen(!isOpen)}
           className="text-xs px-2.5 py-1 rounded-md border border-brand-border-subtle hover:bg-brand-surface text-brand-text-body transition-colors"
         >
-          {isOpen ? "收起设置" : "⚙️ 调整模式与公开性"}
+          {isOpen ? "收起设置" : <><Gear size={12} /> 调整模式与公开性</>}
         </button>
       </div>
 

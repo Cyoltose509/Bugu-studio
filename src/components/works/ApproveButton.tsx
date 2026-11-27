@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { approveProject } from "@/lib/actions/works";
 import { useLang } from "@/lib/i18n/LangProvider";
 import { t } from "@/lib/i18n/dict";
+import CheckMarkButton from "@/components/icons/fluent/check-mark-button";
 
 export default function ApproveButton({ projectId }: { projectId: string }) {
   const router = useRouter();
@@ -30,7 +31,11 @@ export default function ApproveButton({ projectId }: { projectId: string }) {
       disabled={loading}
       className="inline-flex items-center gap-1.5 text-sm px-4 py-2 rounded-lg font-medium transition-colors disabled:opacity-50 bg-brand-green text-white"
     >
-      {loading ? t(lang, "common.processing") : `✅ ${t(lang, "works.approve.button")}`}
+      {loading ? t(lang, "common.processing") : (
+        <>
+          <CheckMarkButton size={14} /> {t(lang, "works.approve.button")}
+        </>
+      )}
     </button>
   );
 }

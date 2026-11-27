@@ -4,6 +4,16 @@
  */
 
 import Link from "next/link";
+import type { ReactNode } from "react";
+import EMail from "@/components/icons/fluent/e-mail";
+import FileCabinet from "@/components/icons/fluent/file-cabinet";
+import PackageEmoji from "@/components/icons/fluent/package";
+import Envelope from "@/components/icons/fluent/envelope";
+import Information from "@/components/icons/fluent/information";
+import Warning from "@/components/icons/fluent/warning";
+import BustsInSilhouette from "@/components/icons/fluent/busts-in-silhouette";
+import CheckMarkButton from "@/components/icons/fluent/check-mark-button";
+import AdmissionTickets from "@/components/icons/fluent/admission-tickets";
 import {prisma} from "@/lib/db/prisma";
 
 export const dynamic = "force-dynamic";
@@ -54,16 +64,16 @@ export default async function ResendMonitorPage() {
                     ← 监控总览
                 </Link>
                 <h1 className="text-2xl font-bold text-brand-navy">
-                    📧 Resend 邮件服务
+                    <EMail size={24} /> Resend 邮件服务
                 </h1>
                 {/* 子页面快捷入口 */}
                 <div className="ml-auto flex gap-2">
                     <Link href="/admin/monitoring/supabase"
                           className="text-xs px-3 py-1.5 rounded-lg border transition-colors hover:bg-gray-50 border-brand-border-subtle text-brand-text-body">
-                        🗄️ 数据库管理
+                        <FileCabinet size={14} /> 数据库管理
                     </Link>
                     <Link href="/admin/monitoring/r2" className="text-xs px-3 py-1.5 rounded-lg border transition-colors hover:bg-gray-50 border-brand-border-subtle text-brand-text-body">
-                        📦 R2 存储
+                        <PackageEmoji size={14} /> R2 存储
                     </Link>
                 </div>
             </div>
@@ -75,25 +85,25 @@ export default async function ResendMonitorPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
                 <ConfigRow
                     label="API Key"
-                    value={status.configured ? "✅ 已配置" : "❌ 未配置"}
+                    value={status.configured ? "已配置" : "未配置"}
                     detail={status.apiKey}
                     ok={status.configured}
                 />
                 <ConfigRow
                     label="发件地址"
-                    value={status.mailFrom !== "未配置" ? "✅ 已配置" : "❌ 未配置"}
+                    value={status.mailFrom !== "未配置" ? "已配置" : "未配置"}
                     detail={status.mailFrom}
                     ok={status.mailFrom !== "未配置"}
                 />
                 <ConfigRow
                     label="站点 URL"
-                    value={status.siteUrl !== "未配置" ? "✅ 已配置" : "❌ 未配置"}
+                    value={status.siteUrl !== "未配置" ? "已配置" : "未配置"}
                     detail={status.siteUrl}
                     ok={status.siteUrl !== "未配置"}
                 />
                 <ConfigRow
                     label="免费额度"
-                    value="ℹ️ 100封/天（验证域名后 3000封/月）"
+                    value="100封/天（验证域名后 3000封/月）"
                     detail="Resend Free Tier"
                     ok={true}
                 />
@@ -104,10 +114,10 @@ export default async function ResendMonitorPage() {
                 用户邮箱统计
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-                <StatCard label="总用户数" value={String(totalUsers)} icon="👥" colorClass="text-brand-blue"/>
-                <StatCard label="已验证" value={String(verifiedUsers)} icon="✅" colorClass="text-brand-green"/>
-                <StatCard label="未验证" value={String(unverifiedUsers)} icon="⚠️" colorClass="text-[#E8A040]"/>
-                <StatCard label="待处理令牌" value={String(pendingTokens)} icon="🎫" colorClass="text-[#7C3AED]"/>
+                <StatCard label="总用户数" value={String(totalUsers)} icon={<BustsInSilhouette size={20} />} colorClass="text-brand-blue"/>
+                <StatCard label="已验证" value={String(verifiedUsers)} icon={<CheckMarkButton size={20} />} colorClass="text-brand-green"/>
+                <StatCard label="未验证" value={String(unverifiedUsers)} icon={<Warning size={20} />} colorClass="text-[#E8A040]"/>
+                <StatCard label="待处理令牌" value={String(pendingTokens)} icon={<AdmissionTickets size={20} />} colorClass="text-[#7C3AED]"/>
             </div>
 
             {/* 说明 */}
@@ -115,7 +125,7 @@ export default async function ResendMonitorPage() {
                 className="bg-card border rounded-lg p-5 text-sm space-y-2 border-brand-border-subtle text-brand-text-body"
             >
                 <h3 className="font-semibold mb-2 text-brand-navy">
-                    ℹ️ 关于 Resend
+                    <Information size={16} /> 关于 Resend
                 </h3>
                 <p>
                     Resend 提供邮件发送 API。当前使用免费套餐（100封/天），验证域名后可升级到
@@ -137,7 +147,7 @@ export default async function ResendMonitorPage() {
                 </p>
                 {!status.configured && (
                     <p className="text-red-700">
-                        ⚠️ RESEND_API_KEY 未配置，邮件功能不可用。请在 .env 中设置。
+                        <Warning size={14} /> RESEND_API_KEY 未配置，邮件功能不可用。请在 .env 中设置。
                     </p>
                 )}
             </div>
@@ -183,7 +193,7 @@ function StatCard({
                   }: {
     label: string;
     value: string;
-    icon: string;
+    icon: ReactNode;
     colorClass: string;
 }) {
     return (
@@ -191,7 +201,7 @@ function StatCard({
             className="bg-card border rounded-xl p-4 shadow-sm border-brand-border-subtle"
         >
             <div className="flex items-center gap-2 mb-2">
-                <span className="text-xl">{icon}</span>
+                {icon}
                 <span className="text-xs text-brand-text-secondary">
           {label}
         </span>

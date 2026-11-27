@@ -1,6 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import CardIndexDividers from "@/components/icons/fluent/card-index-dividers";
+import MagnifyingGlass from "@/components/icons/fluent/magnifying-glass";
+import CheckMarkButton from "@/components/icons/fluent/check-mark-button";
+import Warning from "@/components/icons/fluent/warning";
 
 /** 数据库野表检测 — 对比 DB 实际表 vs Prisma schema 模型 */
 export default function OrphanTablesDetector() {
@@ -36,7 +40,7 @@ export default function OrphanTablesDetector() {
       className="rounded-2xl border border-brand-border-subtle p-6 shadow-sm bg-card"
     >
       <h3 className="text-lg font-semibold mb-1 text-brand-navy">
-        🗂️ 野表检测
+        <CardIndexDividers size={18} className="mr-1.5 inline" />野表检测
       </h3>
       <p className="text-sm mb-4 text-brand-text-muted">
         对比数据库实际表 vs Prisma schema 模型，找出"数据库有但 schema
@@ -50,12 +54,12 @@ export default function OrphanTablesDetector() {
           loading ? "bg-[#aaa]" : "bg-brand-navy"
         }`}
       >
-        {loading ? "检测中…" : "🔍 检测野表"}
+        {loading ? "检测中…" : <><MagnifyingGlass size={14} /> 检测野表</>}
       </button>
 
       {error && (
         <div className="mt-3 text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2">
-          ⚠️ {error}
+          <Warning size={14} /> {error}
         </div>
       )}
 
@@ -66,7 +70,7 @@ export default function OrphanTablesDetector() {
           {orphans.length > 0 && (
             <div>
               <h4 className="text-sm font-semibold mb-2 text-[#C0392B]">
-                ⚠️ 发现 {orphans.length} 张野表（DB 有，schema 无）
+                <Warning size={14} /> 发现 {orphans.length} 张野表（DB 有，schema 无）
               </h4>
               <div className="overflow-x-auto rounded-lg border border-[#E6F0F8]">
                 <table className="w-full text-sm">
@@ -100,7 +104,7 @@ export default function OrphanTablesDetector() {
           {missing.length > 0 && (
             <div>
               <h4 className="text-sm font-semibold mb-2 text-[#E67E22]">
-                ⚠️ 发现 {missing.length} 个缺失表（schema 有，DB 无）
+                <Warning size={14} /> 发现 {missing.length} 个缺失表（schema 有，DB 无）
               </h4>
               <div className="overflow-x-auto rounded-lg border border-[#E6F0F8]">
                 <table className="w-full text-sm">
@@ -133,7 +137,7 @@ export default function OrphanTablesDetector() {
           {/* 无问题 */ }
           {orphans.length === 0 && missing.length === 0 && (
             <div className="mt-3 text-sm text-green-700 bg-green-50 rounded-lg px-3 py-2">
-              ✅ 数据库表与 Prisma schema 完全一致，未发现野表或缺失表。
+              <CheckMarkButton size={14} /> 数据库表与 Prisma schema 完全一致，未发现野表或缺失表。
             </div>
           )}
 

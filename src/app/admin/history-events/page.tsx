@@ -8,6 +8,7 @@ import PlusIcon from "@/components/ui/PlusIcon";
 import { AutosaveStatus, DraftNotice } from "@/components/ui/AutosaveStatus";
 import { useAutosave } from "@/lib/hooks/use-autosave";
 import { useFormDraft } from "@/lib/hooks/use-form-draft";
+import FramedPicture from "@/components/icons/fluent/framed-picture";
 
 interface EventImage {
   id?: string;
@@ -321,7 +322,7 @@ export default function AdminHistoryEventsPage() {
                 {ev.body && <div className="text-xs mt-1 line-clamp-1 text-brand-text-secondary">{ev.body}</div>}
               </div>
               <div className="flex items-center gap-2 ml-4 shrink-0">
-                {ev.images.length > 0 && <span className="text-xs text-brand-text-muted">🖼️{ev.images.length}</span>}
+                {ev.images.length > 0 && <span className="flex items-center gap-0.5 text-xs text-brand-text-muted"><FramedPicture size={12} />{ev.images.length}</span>}
                 <button onClick={() => openEdit(ev)} className="text-xs px-2 py-1 rounded hover:bg-gray-100 text-brand-blue">编辑</button>
                 <button onClick={() => deleteEvent(ev.id)} className="text-xs px-2 py-1 rounded hover:bg-red-50 text-red-700">删除</button>
               </div>

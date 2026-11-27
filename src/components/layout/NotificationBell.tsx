@@ -5,6 +5,22 @@ import { createPortal } from "react-dom";
 import { useLang } from "@/lib/i18n/LangProvider";
 import { t } from "@/lib/i18n/dict";
 import TrophyIcon from "@/components/icons/TrophyIcon";
+import CheckMarkButton from "@/components/icons/fluent/check-mark-button";
+import CrossMark from "@/components/icons/fluent/cross-mark";
+import Clipboard from "@/components/icons/fluent/clipboard";
+import SpeechBalloon from "@/components/icons/fluent/speech-balloon";
+import Label from "@/components/icons/fluent/label";
+import VideoGame from "@/components/icons/fluent/video-game";
+import OutboxTray from "@/components/icons/fluent/outbox-tray";
+import CounterclockwiseArrows from "@/components/icons/fluent/counterclockwise-arrows";
+import BustInSilhouette from "@/components/icons/fluent/bust-in-silhouette";
+import Microphone from "@/components/icons/fluent/microphone";
+import Books from "@/components/icons/fluent/books";
+import IncomingEnvelope from "@/components/icons/fluent/incoming-envelope";
+import EnvelopeWithArrow from "@/components/icons/fluent/envelope-with-arrow";
+import Handshake from "@/components/icons/fluent/handshake";
+import LadyBeetle from "@/components/icons/fluent/lady-beetle";
+import Bell from "@/components/icons/fluent/bell";
 import UserAvatar from "@/components/ui/UserAvatar";
 import { bucketOf, notificationTabs, type NotifBucket } from "@/lib/notifications/buckets";
 
@@ -57,26 +73,26 @@ function formatTime(iso: string, lang: "cn" | "en") {
   return d.toLocaleDateString(lang === "en" ? "en-US" : "zh-CN");
 }
 
-function getIcon(type: string) {
-  if (type === "PROJECT_REVIEW") return "✅";
-  if (type === "PROPOSAL_REVIEW") return "📋";
-  if (type === "COMMENT_REPLY" || type === "COMMENT_LIKE") return "💬";
-  if (type === "ROLE_CHANGE") return "🏷️";
-  if (type === "NEW_PROJECT" || type === "PROJECT_PUBLISHED") return "🎮";
-  if (type === "PROJECT_SUBMIT_ACK") return "📤";
-  if (type === "PROJECT_UPDATE" || type === "PROJECT_RESUBMIT") return "🔄";
-  if (type === "NEW_USER") return "👤";
-  if (type === "ACTIVITY_PROPOSAL") return "🎤";
-  if (type === "ACTIVITY_ENROLL") return "📚";
+function getIcon(type: string): ReactNode {
+  if (type === "PROJECT_REVIEW") return <CheckMarkButton size={16} />;
+  if (type === "PROPOSAL_REVIEW") return <Clipboard size={16} />;
+  if (type === "COMMENT_REPLY" || type === "COMMENT_LIKE") return <SpeechBalloon size={16} />;
+  if (type === "ROLE_CHANGE") return <Label size={16} />;
+  if (type === "NEW_PROJECT" || type === "PROJECT_PUBLISHED") return <VideoGame size={16} />;
+  if (type === "PROJECT_SUBMIT_ACK") return <OutboxTray size={16} />;
+  if (type === "PROJECT_UPDATE" || type === "PROJECT_RESUBMIT") return <CounterclockwiseArrows size={16} />;
+  if (type === "NEW_USER") return <BustInSilhouette size={16} />;
+  if (type === "ACTIVITY_PROPOSAL") return <Microphone size={16} />;
+  if (type === "ACTIVITY_ENROLL") return <Books size={16} />;
   if (type === "ACTIVITY_SUBMISSION") return <TrophyIcon size={16} />;
-  if (type === "JAM_APPLICATION") return "📨";
-  if (type === "JAM_APPROVED") return "✅";
-  if (type === "JAM_REJECTED") return "❌";
-  if (type === "JAM_INVITATION") return "📩";
-  if (type === "JAM_INVITATION_ACCEPTED") return "🤝";
-  if (type === "MENTION") return "💬";
-  if (type === "ERROR_REPORT" || type === "CSP_VIOLATION") return "🐞";
-  return "🔔";
+  if (type === "JAM_APPLICATION") return <IncomingEnvelope size={16} />;
+  if (type === "JAM_APPROVED") return <CheckMarkButton size={16} />;
+  if (type === "JAM_REJECTED") return <CrossMark size={16} />;
+  if (type === "JAM_INVITATION") return <EnvelopeWithArrow size={16} />;
+  if (type === "JAM_INVITATION_ACCEPTED") return <Handshake size={16} />;
+  if (type === "MENTION") return <SpeechBalloon size={16} />;
+  if (type === "ERROR_REPORT" || type === "CSP_VIOLATION") return <LadyBeetle size={16} />;
+  return <Bell size={16} />;
 }
 
 function ExpandableText({

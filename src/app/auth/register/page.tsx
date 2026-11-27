@@ -5,6 +5,7 @@ import { signIn } from "next-auth/react";
 import Link from "next/link";
 import { useLang } from "@/lib/i18n/LangProvider";
 import { t } from "@/lib/i18n/dict";
+import EMail from "@/components/icons/fluent/e-mail";
 
 const STORAGE_KEY = "bugoo_register_email";
 
@@ -173,7 +174,7 @@ function RegisterForm() {
   return (
     <div className="min-h-[80vh] flex items-center justify-center">
       <div className="w-full max-w-md bg-card border rounded-xl p-8 shadow-sm border-brand-border-subtle">
-        <div className="text-4xl text-center mb-4">📧</div>
+        <div className="mb-4 flex justify-center"><EMail size={36} /></div>
         <h1 className="text-xl font-bold mb-2 text-center text-brand-navy">{t(lang, "auth.verifyEmailTitle")}</h1>
         <p className="text-sm text-center mb-4 text-brand-text-secondary">
           {t(lang, "auth.verifyEmailPrefix")}<span className="font-medium text-brand-text-heading">{email}</span>{t(lang, "auth.verifyEmailSuffix")}

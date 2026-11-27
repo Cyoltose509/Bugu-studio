@@ -1,6 +1,12 @@
 "use client";
 
-import { useState, useEffect, useCallback, Fragment } from "react";
+import { useState, useEffect, useCallback, Fragment, type ReactNode } from "react";
+import Clipboard from "@/components/icons/fluent/clipboard";
+import NewButton from "@/components/icons/fluent/new-button";
+import MagnifyingGlass from "@/components/icons/fluent/magnifying-glass";
+import BarChart from "@/components/icons/fluent/bar-chart";
+import CheckMarkButton from "@/components/icons/fluent/check-mark-button";
+import ChartIncreasing from "@/components/icons/fluent/chart-increasing";
 
 interface DirectiveStat {
   directive: string;
@@ -196,24 +202,24 @@ export default function CspReportsClient({ initialStats }: { initialStats: Initi
           <StatCard
             label="唯一违规项"
             value={stats.totalUnique}
-            icon="📋"
+            icon={<Clipboard size={20} />}
             sub={stats.totalEvents > 0 ? `共 ${stats.totalEvents} 次事件` : undefined}
           />
           <StatCard
             label="24h 新增"
             value={stats.last24h}
-            icon="🆕"
+            icon={<NewButton size={20} />}
             highlight={stats.last24h > 0}
           />
           <StatCard
             label="违规类型"
             value={stats.byDirective.length}
-            icon="🔍"
+            icon={<MagnifyingGlass size={20} />}
           />
           <StatCard
             label="累计事件"
             value={stats.totalEvents}
-            icon="📊"
+            icon={<BarChart size={20} />}
           />
         </div>
       </section>
@@ -221,7 +227,7 @@ export default function CspReportsClient({ initialStats }: { initialStats: Initi
       {/* ===== 违规指令分布 ===== */}
       {stats.byDirective.length > 0 && (
         <section>
-          <h2 className="text-lg font-semibold mb-3 text-brand-navy">📈 违规指令分布</h2>
+          <h2 className="flex items-center gap-1.5 text-lg font-semibold mb-3 text-brand-navy"><ChartIncreasing size={18} />违规指令分布</h2>
           <div className="bg-card border rounded-xl p-4 shadow-sm border-brand-border-subtle">
             <div className="space-y-2">
               {stats.byDirective.map((d) => (
@@ -257,7 +263,7 @@ export default function CspReportsClient({ initialStats }: { initialStats: Initi
       <section>
         <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
           <h2 className="text-lg font-semibold text-brand-navy">
-            📋 违规报告
+            <Clipboard size={18} className="mr-1.5" />违规报告
             {selectedDirective && (
               <span className="ml-2 text-sm font-normal text-brand-text-secondary">
                 — 筛选：{directiveLabel(selectedDirective)}
@@ -305,7 +311,7 @@ export default function CspReportsClient({ initialStats }: { initialStats: Initi
 
         {!loading && reports.length === 0 && (
           <div className="bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-800 rounded-xl p-8 text-center">
-            <div className="text-3xl mb-2">✅</div>
+            <div className="mb-2 flex justify-center"><CheckMarkButton size={32} /></div>
             <p className="text-brand-green font-medium">暂无 CSP 违规</p>
             <p className="text-xs text-brand-text-secondary mt-1">
               一切正常 — 暂时没有浏览器报告任何 Content-Security-Policy 违规
@@ -488,14 +494,14 @@ function StatCard({
 }: {
   label: string;
   value: number;
-  icon: string;
+  icon: ReactNode;
   sub?: string;
   highlight?: boolean;
 }) {
   return (
     <div className={`bg-card border rounded-xl p-4 shadow-sm border-brand-border-subtle ${highlight ? "ring-2 ring-orange-200" : ""}`}>
       <div className="flex items-center gap-2 mb-2">
-        <span className="text-xl">{icon}</span>
+        {icon}
         <span className="text-xs text-brand-text-secondary">{label}</span>
       </div>
       <div className="text-2xl font-bold text-brand-navy">{value}</div>

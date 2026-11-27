@@ -1,6 +1,13 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import FloppyDisk from "@/components/icons/fluent/floppy-disk";
+import PackageEmoji from "@/components/icons/fluent/package";
+import Clipboard from "@/components/icons/fluent/clipboard";
+import Memo from "@/components/icons/fluent/memo";
+import CounterclockwiseArrows from "@/components/icons/fluent/counterclockwise-arrows";
+import Wastebasket from "@/components/icons/fluent/wastebasket";
+import ChequeredFlag from "@/components/icons/fluent/chequered-flag";
 
 interface BackupVersion {
   id: string;
@@ -147,7 +154,7 @@ export default function BackupSection() {
         className="w-full flex items-center justify-between text-left"
       >
         <div>
-          <h3 className="text-lg font-semibold text-brand-navy">💾 数据库备份与版本管理</h3>
+          <h3 className="flex items-center gap-2 text-lg font-semibold text-brand-navy"><FloppyDisk size={20} />数据库备份与版本管理</h3>
           <p className="text-sm mt-0.5 text-brand-text-muted">创建、恢复、删除大版本备份</p>
         </div>
         <span
@@ -166,7 +173,7 @@ export default function BackupSection() {
                 backing ? "bg-[#aaa]" : "bg-brand-navy"
               }`}
             >
-              {backing ? "⏳ 备份中..." : "📦 一键备份大版本"}
+              {backing ? "备份中..." : <><PackageEmoji size={14} /> 一键备份大版本</>}
             </button>
             <span className="text-xs text-brand-text-muted">将当前全部数据导出为新的备份版本</span>
           </div>
@@ -185,7 +192,7 @@ export default function BackupSection() {
 
           {restoreResult && (
             <div className="p-4 rounded-md bg-blue-50 border border-blue-200 text-sm">
-              <div className="font-semibold mb-2 text-brand-navy">📋 恢复详情 — {restoreResult.date}</div>
+              <div className="flex items-center gap-1.5 font-semibold mb-2 text-brand-navy"><Clipboard size={16} />恢复详情 — {restoreResult.date}</div>
               <div className="grid grid-cols-3 gap-3 mb-2">
                 <div><span className="text-brand-text-muted">恢复前：</span><b>{restoreResult.totalBefore}</b></div>
                 <div><span className="text-brand-text-muted">备份：</span><b>{restoreResult.totalBackup}</b></div>
@@ -227,7 +234,7 @@ export default function BackupSection() {
                 <div className="absolute left-0 top-0 w-3.5 h-3.5 -translate-x-[8px] rounded-full border-2 bg-card border-brand-orange" />
                 <div className="bg-card border border-[#F0D0B0] rounded-lg p-3 bg-[#FFFAF5]">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-brand-orange">📝 正在更新的日志</span>
+                    <span className="flex items-center gap-1 text-xs font-bold text-brand-orange"><Memo size={12} />正在更新的日志</span>
                     <span className="text-xs px-1.5 py-0.5 rounded bg-[#FFF0E0] text-brand-orange">{activeLogCount} 条</span>
                   </div>
                   <div className="text-xs mt-1 text-brand-text-muted">现行版本 — 最新大版本之后的所有操作记录</div>
@@ -246,7 +253,7 @@ export default function BackupSection() {
                   <div className="bg-card border border-brand-border-subtle rounded-lg p-3">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-brand-navy">📦 大版本 v{v.version}</span>
+                        <span className="flex items-center gap-1 text-xs font-bold text-brand-navy"><PackageEmoji size={12} />大版本 v{v.version}</span>
                         {v.label && <span className="text-xs text-brand-text-muted">{v.label}</span>}
                       </div>
                       <div className="flex items-center gap-1.5">
@@ -259,7 +266,7 @@ export default function BackupSection() {
                               : "border-brand-orange text-brand-orange bg-transparent"
                           }`}
                         >
-                          {restoring === v.id ? "⏳ 恢复中..." : "🔄 恢复"}
+                          {restoring === v.id ? "恢复中..." : <><CounterclockwiseArrows size={12} /> 恢复</>}
                         </button>
                         <button
                           onClick={() => doDelete(v)}
@@ -270,7 +277,7 @@ export default function BackupSection() {
                               : "border-[#E74C3C] text-[#E74C3C] bg-transparent"
                           }`}
                         >
-                          {deleting === v.id ? "⏳ 删除中..." : "🗑 删除"}
+                          {deleting === v.id ? "删除中..." : <><Wastebasket size={12} /> 删除</>}
                         </button>
                       </div>
                     </div>
@@ -285,7 +292,7 @@ export default function BackupSection() {
 
               <div className="relative pl-8 pb-2">
                 <div className="absolute left-0 top-0 w-3.5 h-3.5 -translate-x-[8px] rounded-full border-2 bg-card border-brand-border-subtle" />
-                <div className="text-xs text-[#BBB]">🏁 数据库初始状态</div>
+                <div className="flex items-center gap-1 text-xs text-[#BBB]"><ChequeredFlag size={12} />数据库初始状态</div>
               </div>
             </div>
           )}

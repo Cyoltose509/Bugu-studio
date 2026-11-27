@@ -16,6 +16,7 @@
 import { prisma } from "@/lib/db/prisma";
 import Link from "next/link";
 import CspReportsClient from "@/components/admin/CspReportsClient";
+import Shield from "@/components/icons/fluent/shield";
 
 export const dynamic = "force-dynamic";
 
@@ -65,7 +66,7 @@ export default async function CspReportsPage() {
         <Link href="/admin/monitoring" className="text-sm hover:underline text-brand-blue">
           ← 监控总览
         </Link>
-        <h1 className="text-2xl font-bold text-brand-navy">🛡️ CSP 违规报告</h1>
+        <h1 className="flex items-center gap-2 text-2xl font-bold text-brand-navy"><Shield size={24} />CSP 违规报告</h1>
       </div>
 
       {error ? (

@@ -6,6 +6,7 @@ import { useState } from "react";
 import { deleteOwnProject } from "@/app/works/actions";
 import { useLang } from "@/lib/i18n/LangProvider";
 import { t } from "@/lib/i18n/dict";
+import Wastebasket from "@/components/icons/fluent/wastebasket";
 
 export default function DeleteOwnProjectButton({
   projectId,
@@ -45,7 +46,11 @@ export default function DeleteOwnProjectButton({
       disabled={deleting}
       className="inline-flex items-center gap-1.5 text-sm px-4 py-2 rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed bg-[var(--ui-text-red)] text-white"
     >
-      {deleting ? t(lang, "works.delete.deleting") : `🗑️ ${t(lang, "works.delete.button")}`}
+      {deleting ? t(lang, "works.delete.deleting") : (
+        <>
+          <Wastebasket size={14} /> {t(lang, "works.delete.button")}
+        </>
+      )}
     </button>
   );
 }

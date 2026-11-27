@@ -7,6 +7,8 @@ import DeleteSubmissionButton from "@/components/activities/submit/DeleteSubmiss
 import SubmitToWorksButton from "@/components/activities/submit/SubmitToWorksButton";
 import { resolveActivityId } from "@/lib/activities/resolve";
 import { activityPhase } from "@/lib/activities/datetime";
+import CheckMarkButton from "@/components/icons/fluent/check-mark-button";
+import Pushpin from "@/components/icons/fluent/pushpin";
 
 export default async function JamSubmitPage({ params }: { params: Promise<{ id: string }> }) {
   const session = await auth();
@@ -89,7 +91,7 @@ export default async function JamSubmitPage({ params }: { params: Promise<{ id: 
           <div className={`p-3 rounded-lg mb-4 text-sm flex items-center justify-between ${hasSubmittedToWorks ? "bg-[var(--ui-bg-green-light)] border border-[#C8E6C9]" : "bg-[#FFFDF7] border border-[#FFF3E0]"}`}>
             {hasSubmittedToWorks ? (
               <>
-                <span className="text-green-800">✅ 已提交到作品库</span>
+                <span className="text-green-800"><CheckMarkButton size={13} /> 已提交到作品库</span>
                 <Link
                   href={`/works/${sub.projectId}`}
                   target="_blank"
@@ -100,7 +102,7 @@ export default async function JamSubmitPage({ params }: { params: Promise<{ id: 
               </>
             ) : (
               <>
-                <span className="text-[#E65100]">📌 尚未提交到作品库（仅参赛）</span>
+                <span className="text-[#E65100]"><Pushpin size={13} /> 尚未提交到作品库（仅参赛）</span>
                 <SubmitToWorksButton
                   activityId={activityId}
                   submissionId={sub.id}

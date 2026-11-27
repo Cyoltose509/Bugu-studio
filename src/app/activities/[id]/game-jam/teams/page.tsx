@@ -5,6 +5,8 @@ import UserAvatar from "@/components/ui/UserAvatar";
 import { resolveActivityId } from "@/lib/activities/resolve";
 import { JAM_ADMIN_ENTRY_TOPIC } from "@/lib/activities/jam-entries";
 import { notFound } from "next/navigation";
+import BustsInSilhouette from "@/components/icons/fluent/busts-in-silhouette";
+import Crown from "@/components/icons/fluent/crown";
 
 export default async function JamTeamsPage({ params }: { params: Promise<{ id: string }> }) {
   const session = await auth();
@@ -42,7 +44,7 @@ export default async function JamTeamsPage({ params }: { params: Promise<{ id: s
 
       <div className="bg-card rounded-xl border p-6 border-brand-border-subtle">
         <div className="flex items-center justify-between mb-4">
-          <h1 className="text-lg font-semibold text-brand-navy">👥 参赛队伍（{realTeams.length}）</h1>
+          <h1 className="text-lg font-semibold text-brand-navy"><BustsInSilhouette size={18} className="mr-1" />参赛队伍（{realTeams.length}）</h1>
         </div>
 
         {realTeams.length === 0 ? (
@@ -65,7 +67,7 @@ export default async function JamTeamsPage({ params }: { params: Promise<{ id: s
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-xs text-brand-text-muted">
-                    👑 {team.leader.name}
+                    <Crown size={12} /> {team.leader.name}
                   </span>
                   <span className="text-xs text-brand-text-muted">
                     · {team._count.members} 人

@@ -8,6 +8,7 @@ import ProjectCardMedia, { type CardGalleryImage } from "./ProjectCardMedia";
 import { toPlainCardText } from "@/lib/rich-content";
 import { TagChip } from "@/components/tags/TagChip";
 import TrophyIcon from "@/components/icons/TrophyIcon";
+import Robot from "@/components/icons/fluent/robot";
 import { sortProjectTagsEngineFirst } from "@/lib/tags/engine-tags";
 import { useLang } from "@/lib/i18n/LangProvider";
 import { t } from "@/lib/i18n/dict";
@@ -153,7 +154,7 @@ function ProjectCard({
             <TrophyIcon size={20} title={p.awards.join("、")} className="drop-shadow-md" />
           )}
           {p.aiUsages && p.aiUsages.length > 0 && (
-            <span title="使用了 AI 技术">🤖</span>
+            <Robot size={20} title="使用了 AI 技术" className="drop-shadow-md" />
           )}
         </div>
 

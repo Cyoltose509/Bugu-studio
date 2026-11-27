@@ -10,6 +10,10 @@ import { resolveActivityId } from "@/lib/activities/resolve";
 import { getLang } from "@/lib/i18n/getLang";
 import { t } from "@/lib/i18n/dict";
 import TrophyIcon from "@/components/icons/TrophyIcon";
+import Crown from "@/components/icons/fluent/crown";
+import Memo from "@/components/icons/fluent/memo";
+import Microphone from "@/components/icons/fluent/microphone";
+import Clipboard from "@/components/icons/fluent/clipboard";
 
 export default async function CourseJudgingPage({ params }: { params: Promise<{ id: string }> }) {
   const session = await auth();
@@ -185,7 +189,7 @@ export default async function CourseJudgingPage({ params }: { params: Promise<{ 
                     <div className="text-right shrink-0">
                       <div className="text-xs text-brand-text-muted">{t(lang, "activityDetail.memberCountInline", { n: team._count.members })}</div>
                       {leader && (
-                        <div className="text-xs mt-0.5 text-brand-orange">👑 {leader.user.name}</div>
+                        <div className="text-xs mt-0.5 text-brand-orange"><Crown size={12} /> {leader.user.name}</div>
                       )}
                     </div>
 
@@ -243,9 +247,9 @@ export default async function CourseJudgingPage({ params }: { params: Promise<{ 
                             <div key={sc.id} className="text-xs p-3 rounded flex flex-wrap items-center gap-x-4 gap-y-1 bg-card border border-brand-surface">
                               <span className="font-medium text-brand-text-body">{sc.judge.name}</span>
                               <div className="flex gap-3">
-                                <span>📝 {c.content ?? "-"}</span>
-                                <span>🎤 {c.delivery ?? "-"}</span>
-                                <span>📋 {c.preparation ?? "-"}</span>
+                                <span><Memo size={12} /> {c.content ?? "-"}</span>
+                                <span><Microphone size={12} /> {c.delivery ?? "-"}</span>
+                                <span><Clipboard size={12} /> {c.preparation ?? "-"}</span>
                               </div>
                               <span className="font-bold text-brand-orange">{t(lang, "activityDetail.scorePoints", { n: sc.totalScore })}</span>
                               {sc.comment && (

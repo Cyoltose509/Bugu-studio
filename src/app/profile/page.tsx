@@ -22,6 +22,7 @@ import { positionLabel, positionColor } from "@/lib/position";
 import LogoLoading from "@/components/ui/LogoLoading";
 import { getLang } from "@/lib/i18n/getLang";
 import { t } from "@/lib/i18n/dict";
+import Shield from "@/components/icons/fluent/shield";
 import {
   getMockAuthUser,
   isMockDataEnabled,
@@ -226,7 +227,7 @@ async function ProfileContent({ searchParams }: { searchParams: Promise<{ id?: s
       {isAdminView && (
         <div className="rounded-xl border p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm border-red-100 bg-red-50">
           <div className="flex items-center gap-3">
-            <span className="text-lg">🛡️</span>
+            <Shield size={18} />
             <div>
               <p className="text-sm font-medium text-red-700">{t(lang, "profile.adminViewBanner", { name: user?.name || user?.email || t(lang, "profile.unknownUser") })}</p>
               <p className="text-xs text-red-600">{t(lang, "profile.adminViewHint")}</p>

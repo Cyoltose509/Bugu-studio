@@ -3,6 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLang } from "@/lib/i18n/LangProvider";
+import EMail from "@/components/icons/fluent/e-mail";
 
 export default function ForgotPasswordPage() {
   const router = useRouter();
@@ -40,7 +41,7 @@ export default function ForgotPasswordPage() {
     return (
       <div className="min-h-[80vh] flex items-center justify-center">
         <div className="w-full max-w-md bg-card border rounded-xl p-8 shadow-sm border-brand-border-subtle text-center">
-          <div className="text-4xl mb-4">📧</div>
+          <div className="mb-4 flex justify-center"><EMail size={36} /></div>
           <h1 className="text-xl font-bold mb-2 text-brand-navy">{t("auth.emailSent")}</h1>
           <p className="text-sm text-brand-text-secondary mb-6">
             {t("auth.emailIfPrefix")}<span className="font-medium text-brand-text-body">{email}</span>{t("auth.emailRegistered")}

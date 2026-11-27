@@ -13,6 +13,12 @@ import { JAM_ADMIN_ENTRY_TOPIC } from "@/lib/activities/jam-entries";
 import { getLang } from "@/lib/i18n/getLang";
 import { t } from "@/lib/i18n/dict";
 import TrophyIcon from "@/components/icons/TrophyIcon";
+import Locked from "@/components/icons/fluent/locked";
+import GlobeWithMeridians from "@/components/icons/fluent/globe-with-meridians";
+import VideoGame from "@/components/icons/fluent/video-game";
+import ArtistPalette from "@/components/icons/fluent/artist-palette";
+import OpenBook from "@/components/icons/fluent/open-book";
+import PauseButton from "@/components/icons/fluent/pause-button";
 
 /* ── 图片灯箱 (客户端) ── */
 function LightboxLink({ src, children, className }: { src: string; children: React.ReactNode; className?: string }) {
@@ -114,7 +120,7 @@ export default async function JamJudgingPage({ params }: { params: Promise<{ id:
                 </span>
                 {!activity.judgesPublic && (
                   <span className="text-[11px] px-2 py-0.5 rounded-full font-medium bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20">
-                    🔒 {t(lang, "judging.judgesConfidentialAdminBadge")}
+                    <Locked size={12} /> {t(lang, "judging.judgesConfidentialAdminBadge")}
                   </span>
                 )}
               </div>
@@ -160,7 +166,7 @@ export default async function JamJudgingPage({ params }: { params: Promise<{ id:
       {isExternalJudging && (
         <div className="mb-6 p-4 rounded-xl border border-blue-200 bg-blue-50/70 dark:bg-blue-500/10 dark:border-blue-500/20 text-sm">
           <div className="flex items-center gap-2 font-medium text-brand-blue mb-1">
-            <span>🌐</span>
+            <GlobeWithMeridians size={14} />
             <span>{t(lang, "judging.modeExternal")}</span>
           </div>
           <p className="text-xs text-brand-text-secondary leading-relaxed">
@@ -189,7 +195,7 @@ export default async function JamJudgingPage({ params }: { params: Promise<{ id:
       {isJudgingDisabled && (
         <div className="mb-6 p-4 rounded-xl border border-gray-200 bg-gray-50/70 dark:bg-white/5 dark:border-white/10 text-sm">
           <div className="flex items-center gap-2 font-medium text-brand-text-heading mb-1">
-            <span>⏸️</span>
+            <PauseButton size={14} />
             <span>{t(lang, "judging.modeDisabled")}</span>
           </div>
           <p className="text-xs text-brand-text-muted leading-relaxed">
@@ -243,7 +249,7 @@ export default async function JamJudgingPage({ params }: { params: Promise<{ id:
                       ) : imageFiles.length > 0 ? (
                         <img src={imageFiles[0]} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                       ) : (
-                        "🎮"
+                        <VideoGame size={20} />
                       )}
                     </div>
 
@@ -425,9 +431,9 @@ export default async function JamJudgingPage({ params }: { params: Promise<{ id:
                               <div key={sc.id} className="text-xs p-3 rounded-lg flex flex-wrap items-center gap-x-4 gap-y-1 bg-card border border-brand-border-subtle">
                                 <span className="font-medium text-brand-text-body">{sc.judge.name}</span>
                                 <div className="flex gap-3">
-                                  <span>🎨 {(c.art ?? c.creativity ?? "-")}</span>
-                                  <span>📖 {(c.story ?? c.execution ?? "-")}</span>
-                                  <span>🎮 {(c.gameplay ?? c.theme ?? "-")}</span>
+                                  <span><ArtistPalette size={12} /> {(c.art ?? c.creativity ?? "-")}</span>
+                                  <span><OpenBook size={12} /> {(c.story ?? c.execution ?? "-")}</span>
+                                  <span><VideoGame size={12} /> {(c.gameplay ?? c.theme ?? "-")}</span>
                                 </div>
                                 <span className="font-bold text-brand-orange">{t(lang, "activityDetail.scorePoints", { n: sc.totalScore })}</span>
                                 {sc.comment && (

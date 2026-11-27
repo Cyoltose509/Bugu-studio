@@ -14,6 +14,7 @@ import type {AwardEntry} from "@/lib/history/awards";
 import {tagDisplayName} from "@/lib/tags/tag-names";
 import {activityCalendar} from "@/lib/activities/datetime";
 import TrophyIcon from "@/components/icons/TrophyIcon";
+import VideoGame from "@/components/icons/fluent/video-game";
 
 // ─── 类型 ────────────────────────────────────────────
 interface Member {
@@ -702,7 +703,7 @@ function YearNewspaper({
                                                             <SafeImage src={featuredWork.coverImage} alt={featuredWork.title}
                                                                        className="w-full h-full object-cover"/>
                                                         ) : (
-                                                            <div className={Q.featuredImgPH}><span className="text-4xl opacity-40">🎮</span></div>
+                                                            <div className={Q.featuredImgPH}><span className="opacity-40"><VideoGame size={36} /></span></div>
                                                         )}
                                                     </div>
                                                 </Link>
@@ -750,7 +751,7 @@ function YearNewspaper({
                                                                     <SafeImage src={p.coverImage} alt={p.title}
                                                                                className="w-full h-full object-cover"/>
                                                                 ) : (
-                                                                    <div className={Q.workImgPH}><span className={Q.workPHIcon}>🎮</span></div>
+                                                                    <div className={Q.workImgPH}><span className={Q.workPHIcon}><VideoGame size={24} /></span></div>
                                                                 )}
                                                             </div>
                                                         </Link>

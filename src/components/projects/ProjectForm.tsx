@@ -8,6 +8,19 @@ import MentionEditor from "@/components/ui/MentionEditor";
 import EngineTagIcon from "@/components/tags/EngineTagIcon";
 import EventTagIcon from "@/components/tags/EventTagIcon";
 import TrophyIcon from "@/components/icons/TrophyIcon";
+import Clipboard from "@/components/icons/fluent/clipboard";
+import Robot from "@/components/icons/fluent/robot";
+import Laptop from "@/components/icons/fluent/laptop";
+import CameraWithFlash from "@/components/icons/fluent/camera-with-flash";
+import BustsInSilhouette from "@/components/icons/fluent/busts-in-silhouette";
+import BustInSilhouette from "@/components/icons/fluent/bust-in-silhouette";
+import FluentLink from "@/components/icons/fluent/link";
+import Memo from "@/components/icons/fluent/memo";
+import OutboxTray from "@/components/icons/fluent/outbox-tray";
+import CheckMarkButton from "@/components/icons/fluent/check-mark-button";
+import PartyPopper from "@/components/icons/fluent/party-popper";
+import FramedPicture from "@/components/icons/fluent/framed-picture";
+import Label from "@/components/icons/fluent/label";
 import ProjectLinksEditor from "@/components/projects/ProjectLinksEditor";
 import { ImageDropZone } from "@/components/ui/ImageDropZone";
 import {
@@ -495,7 +508,9 @@ export default function ProjectForm({ mode, tags, initialData, projectStatus, on
   if (success) {
     return (
       <div className="animate-fade-in text-center py-16">
-        <div className="text-5xl mb-4">{isReEdit ? "📝" : isResubmit ? "📤" : isEdit ? "✅" : "🎉"}</div>
+        <div className="mb-4 flex justify-center">
+          {isReEdit ? <Memo size={48} /> : isResubmit ? <OutboxTray size={48} /> : isEdit ? <CheckMarkButton size={48} /> : <PartyPopper size={48} />}
+        </div>
         <h2 className="text-2xl font-bold mb-2 text-brand-navy">
           {isReEdit
             ? t("form.successReEdit")
@@ -554,7 +569,7 @@ export default function ProjectForm({ mode, tags, initialData, projectStatus, on
 
       {/* ═══════════════ 基本信息 ═══════════════ */}
       <section className="space-y-4">
-        <h2 className="text-lg font-semibold text-brand-navy">📋 {t("form.basicInfo")}</h2>
+        <h2 className="text-lg font-semibold text-brand-navy"><Clipboard size={18} className="mr-1.5" />{t("form.basicInfo")}</h2>
         <div>
           <label className={labelClass}>{t("form.workName")} <span className="text-[var(--ui-text-red)]">*</span></label>
           <input name="title" type="text" required maxLength={200} defaultValue={initialData?.title}
@@ -620,7 +635,7 @@ export default function ProjectForm({ mode, tags, initialData, projectStatus, on
 
       {/* ═════════ AI 使用声明 ═════════ */}
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold text-brand-navy">🤖 {t("form.aiDeclare")}</h2>
+        <h2 className="text-lg font-semibold text-brand-navy"><Robot size={18} className="mr-1.5" />{t("form.aiDeclare")}</h2>
         <p className="text-xs text-brand-text-muted">{t("form.aiHint")}</p>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {[
@@ -650,7 +665,7 @@ export default function ProjectForm({ mode, tags, initialData, projectStatus, on
 
       {/* ═════════ 支持平台 ═════════ */}
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold text-brand-navy">💻 {t("form.platforms")}</h2>
+        <h2 className="text-lg font-semibold text-brand-navy"><Laptop size={18} className="mr-1.5" />{t("form.platforms")}</h2>
         <p className="text-xs text-brand-text-muted">{t("form.platformsHint")}</p>
         <div className="flex flex-wrap gap-2">
           {[
@@ -681,7 +696,7 @@ export default function ProjectForm({ mode, tags, initialData, projectStatus, on
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold text-brand-navy">🖼️ {t("form.coverImage")}</h2>
+        <h2 className="text-lg font-semibold text-brand-navy"><FramedPicture size={18} className="mr-1.5" />{t("form.coverImage")}</h2>
         <input ref={coverFileRef} type="file" accept={ACCEPT_ATTR} className="hidden"
           onChange={(e) => void handleCoverFile(e.target.files?.[0])} />
         <ImageDropZone
@@ -717,7 +732,7 @@ export default function ProjectForm({ mode, tags, initialData, projectStatus, on
 
       {/* ═══════════════ 作品截图 ═══════════════ */}
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold text-brand-navy">📸 {t("form.screenshots")} ({screenshots.length}/3)</h2>
+        <h2 className="text-lg font-semibold text-brand-navy"><CameraWithFlash size={18} className="mr-1.5" />{t("form.screenshots")} ({screenshots.length}/3)</h2>
         <input ref={screenshotFileRef} type="file" accept={ACCEPT_ATTR} className="hidden"
           onChange={(e) => void handleScreenshotFile(e.target.files?.[0])} />
         <ImageDropZone
@@ -789,7 +804,7 @@ export default function ProjectForm({ mode, tags, initialData, projectStatus, on
 
       {/* ═══════════════ 制作成员 ═══════════════ */}
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold text-brand-navy">👥 {t("form.members")}</h2>
+        <h2 className="text-lg font-semibold text-brand-navy"><BustsInSilhouette size={18} className="mr-1.5" />{t("form.members")}</h2>
 
         {/* 统一添加行：姓名搜索 → 职位多选 → 添加按钮 */}
         <div className="flex flex-col gap-2" ref={memberDropdownRef}>
@@ -881,7 +896,7 @@ export default function ProjectForm({ mode, tags, initialData, projectStatus, on
                   ? <span className="w-4 h-4 rounded-full bg-brand-orange text-white text-[10px] flex items-center justify-center">{m.displayName.charAt(0)}</span>
                   : isUser
                   ? <span className="w-4 h-4 rounded-full bg-brand-blue text-white text-[10px] flex items-center justify-center">{m.displayName.charAt(0)}</span>
-                  : <span className="text-[10px] mr-0.5">👤</span>}
+                  : <span className="mr-0.5"><BustInSilhouette size={12} /></span>}
                 {m.displayName}
                 <span className="text-xs opacity-70">{joinRoles(m.roles)}</span>
                 <button type="button" onClick={() => removeMember(i)} className="ml-0.5 hover:text-red-500" title={t("profile.edit.remove")}>×</button>
@@ -894,14 +909,14 @@ export default function ProjectForm({ mode, tags, initialData, projectStatus, on
 
       {/* ═══════════════ 外部链接 ═══════════════ */}
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold text-brand-navy">🔗 {t("form.links")}</h2>
+        <h2 className="text-lg font-semibold text-brand-navy"><FluentLink size={18} className="mr-1.5" />{t("form.links")}</h2>
         <p className="text-xs text-brand-text-muted">{t("form.linksHint")}</p>
         <ProjectLinksEditor links={links} onChange={setLinks} />
       </section>
 
       {/* ═══════════════ 标签 ═══════════════ */}
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold text-brand-navy">🏷️ {t("form.tags")}</h2>
+        <h2 className="text-lg font-semibold text-brand-navy"><Label size={18} className="mr-1.5" />{t("form.tags")}</h2>
         {tags.length > 0 && (
           (() => {
             const grouped = tags.reduce<Record<string, Tag[]>>((acc, tag) => {

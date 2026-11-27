@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLang } from "@/lib/i18n/LangProvider";
 import { t } from "@/lib/i18n/dict";
+import CheckMarkButton from "@/components/icons/fluent/check-mark-button";
+import Warning from "@/components/icons/fluent/warning";
 
 function ResetPasswordForm() {
   const router = useRouter();
@@ -45,7 +47,7 @@ function ResetPasswordForm() {
     return (
       <div className="min-h-[80vh] flex items-center justify-center">
         <div className="w-full max-w-md bg-card border rounded-xl p-8 shadow-sm border-brand-border-subtle text-center">
-          <div className="text-4xl mb-4">✅</div>
+          <div className="mb-4 flex justify-center"><CheckMarkButton size={36} /></div>
           <h1 className="text-xl font-bold mb-2 text-brand-navy">{t(lang, "auth.resetSuccessTitle")}</h1>
           <p className="text-sm text-brand-text-secondary mb-6">
             {t(lang, "auth.resetSuccessDesc")}
@@ -65,7 +67,7 @@ function ResetPasswordForm() {
     return (
       <div className="min-h-[80vh] flex items-center justify-center">
         <div className="w-full max-w-md bg-card border rounded-xl p-8 shadow-sm border-brand-border-subtle text-center">
-          <div className="text-4xl mb-4">⚠️</div>
+          <div className="mb-4 flex justify-center"><Warning size={40} /></div>
           <h1 className="text-xl font-bold mb-2 text-brand-navy">{t(lang, "auth.invalidLinkTitle")}</h1>
           <p className="text-sm text-brand-text-secondary mb-6">
             {t(lang, "auth.invalidLinkDesc")}

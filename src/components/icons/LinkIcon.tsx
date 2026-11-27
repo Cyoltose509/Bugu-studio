@@ -1,4 +1,14 @@
 import Image from "@/components/ui/SiteImage";
+import type { ComponentType, ReactNode } from "react";
+import Fox from "@/components/icons/fluent/fox";
+import Memo from "@/components/icons/fluent/memo";
+import ClosedBook from "@/components/icons/fluent/closed-book";
+import Loudspeaker from "@/components/icons/fluent/loudspeaker";
+import MusicalNote from "@/components/icons/fluent/musical-note";
+import Clipboard from "@/components/icons/fluent/clipboard";
+import GemStone from "@/components/icons/fluent/gem-stone";
+import FileFolder from "@/components/icons/fluent/file-folder";
+import FluentLink from "@/components/icons/fluent/link";
 
 /**
  * 外部/社交链接的小图标。
@@ -6,7 +16,7 @@ import Image from "@/components/ui/SiteImage";
  * 来源：
  * 1) 站内已备的品牌图/favicon（Bilibili、Steam、itch.io、百度网盘、蓝奏云、Google Drive、夸克、阿里云盘、Gitee）—— 最真实还原；
  * 2) 单色描边的品牌 SVG（GitHub、YouTube、游戏官网、个人网站）—— 用 currentColor 上色，明暗模式自适应；
- * 3) emoji 兜底表（知乎、小红书……），都没有时用中性链接符号。
+ * 3) Fluent Emoji 兜底（知乎、小红书……），都没有时用中性链接符号。
  */
 
 /** 单色品牌图标：直接内联 SVG，颜色跟随文字（currentColor），viewBox 均为 0 0 1024 1024 */
@@ -83,15 +93,15 @@ const IMAGE_RULES: { src: string; label: RegExp; url: RegExp }[] = [
   },
 ];
 
-const EMOJI_RULES: { test: RegExp; icon: string }[] = [
-  { test: /gitlab/i, icon: "🦊" },
-  { test: /知乎/i, icon: "📝" },
-  { test: /小红书/i, icon: "📕" },
-  { test: /微博/i, icon: "📢" },
-  { test: /抖音|tiktok/i, icon: "🎵" },
-  { test: /csdn/i, icon: "📋" },
-  { test: /掘金/i, icon: "💎" },
-  { test: /网盘|drive|disk|pan/i, icon: "📁" },
+const ICON_RULES: { test: RegExp; Icon: ComponentType<{ size?: number }> }[] = [
+  { test: /gitlab/i, Icon: Fox },
+  { test: /知乎/i, Icon: Memo },
+  { test: /小红书/i, Icon: ClosedBook },
+  { test: /微博/i, Icon: Loudspeaker },
+  { test: /抖音|tiktok/i, Icon: MusicalNote },
+  { test: /csdn/i, Icon: Clipboard },
+  { test: /掘金/i, Icon: GemStone },
+  { test: /网盘|drive|disk|pan/i, Icon: FileFolder },
 ];
 
 /** 命中的单色品牌 SVG（path 与 viewBox）；没有则返回 null */
@@ -112,12 +122,15 @@ export function linkImageSrc(label: string, url?: string | null): string | null 
   return null;
 }
 
-/** emoji 兜底 */
-export function linkEmoji(label: string): string {
-  for (const rule of EMOJI_RULES) {
-    if (rule.test.test(label || "")) return rule.icon;
+/** 兜底图标：Fluent Emoji 的社交平台符号；都没有时用中性链接符号 */
+export function linkFallbackIcon(label: string, size = 16): ReactNode {
+  for (const rule of ICON_RULES) {
+    if (rule.test.test(label || "")) {
+      const { Icon } = rule;
+      return <Icon size={size} />;
+    }
   }
-  return "🔗";
+  return <FluentLink size={size} />;
 }
 
 export default function LinkIcon({
@@ -178,10 +191,10 @@ export default function LinkIcon({
   return (
     <span
       className={`inline-flex items-center justify-center shrink-0 leading-none ${className}`}
-      style={{ width: size, height: size, fontSize: Math.round(size * 0.92) }}
+      style={{ width: size, height: size }}
       aria-hidden
     >
-      {linkEmoji(label)}
+      {linkFallbackIcon(label, Math.round(size * 0.92))}
     </span>
   );
 }

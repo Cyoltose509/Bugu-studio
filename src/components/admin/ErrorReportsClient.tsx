@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from "react";
+import CounterclockwiseArrows from "@/components/icons/fluent/counterclockwise-arrows";
+import PartyPopper from "@/components/icons/fluent/party-popper";
 import { useSearchParams } from "next/navigation";
 
 interface ErrorReport {
@@ -327,7 +329,7 @@ export default function ErrorReportsClient() {
             disabled={loading}
             className="text-sm px-3 py-1.5 bg-brand-blue text-white rounded-lg hover:opacity-90 disabled:opacity-50 transition-opacity"
           >
-            {loading ? "刷新中..." : "🔄 刷新"}
+            {loading ? "刷新中..." : <><CounterclockwiseArrows size={14} /> 刷新</>}
           </button>
           <button
             onClick={copyAll}
@@ -358,7 +360,7 @@ export default function ErrorReportsClient() {
         </div>
       ) : groups.length === 0 ? (
         <div className="text-center py-16">
-          <div className="text-5xl mb-4">🎉</div>
+          <div className="mb-4 flex justify-center"><PartyPopper size={48} /></div>
           <p className="text-brand-text-secondary text-lg">暂无错误报告</p>
           <p className="text-sm text-brand-text-muted mt-1">系统运行正常，没有用户遇到错误</p>
         </div>

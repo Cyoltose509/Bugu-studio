@@ -5,6 +5,7 @@
  */
 import Link from "next/link";
 import Image from "@/components/ui/SiteImage";
+import FluentLink from "@/components/icons/fluent/link";
 import { t } from "@/lib/i18n/dict";
 import type { Lang } from "@/lib/i18n/config";
 import { DEFAULT_ACTIVITY_COVER } from "@/lib/activities/constants";
@@ -103,7 +104,7 @@ export default function ActivityCard({
           )}
           {a.meetingUrl && a.type !== "COURSE" && a.type !== "ENGINE_COURSE" && a.type !== "RECOMMENDATION" && (
             <div className="absolute bottom-2 right-2 text-xs px-2 py-0.5 rounded-full bg-black/30 text-white backdrop-blur-sm">
-              {t(lang, "activity.online")}
+              <FluentLink size={12} /> {t(lang, "activity.online")}
             </div>
           )}
         </div>

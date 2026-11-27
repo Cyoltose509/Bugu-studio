@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import SafeImage from "../ui/SafeImage";
 import { useLang } from "@/lib/i18n/LangProvider";
 import { t } from "@/lib/i18n/dict";
+import MagnifyingGlass from "@/components/icons/fluent/magnifying-glass";
 import PlusIcon from "@/components/ui/PlusIcon";
 
 interface ImageItem {
@@ -209,7 +210,7 @@ export default function ImageGallery({coverImage, coverAlt, screenshots}: Props)
                         className="absolute inset-0 w-full h-full object-cover transition-all duration-300 group-hover:scale-[1.02]"
                     />
                     <div className="absolute bottom-3 right-3 bg-black/50 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity">
-                        🔍 {t(lang, "common.viewImage")}
+                        <MagnifyingGlass size={12} /> {t(lang, "common.viewImage")}
                     </div>
                 </div>
             )}
@@ -238,7 +239,7 @@ export default function ImageGallery({coverImage, coverAlt, screenshots}: Props)
                                     loading="lazy"
                                 />
                                 <div className="absolute bottom-2 right-2 bg-black/50 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity">
-                                    🔍 {t(lang, "common.viewImage")}
+                                    <MagnifyingGlass size={12} /> {t(lang, "common.viewImage")}
                                 </div>
                             </div>
                         );

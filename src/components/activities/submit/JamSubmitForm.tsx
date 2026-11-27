@@ -2,6 +2,7 @@
 
 import { useState, useRef } from "react";
 import { submitJamWork } from "@/lib/actions/submissions";
+import PartyPopper from "@/components/icons/fluent/party-popper";
 import MentionEditor from "@/components/ui/MentionEditor";
 import { ImageDropZone } from "@/components/ui/ImageDropZone";
 import {
@@ -228,7 +229,7 @@ export function JamSubmitForm({
   if (success) {
     return (
       <div className="animate-fade-in text-center py-12">
-        <div className="text-5xl mb-4">🎉</div>
+        <div className="mb-4 flex justify-center"><PartyPopper size={48} /></div>
         <h2 className="text-2xl font-bold mb-2 text-brand-navy">
           {t(existing ? "gamejam.successUpdate" : "gamejam.successNew")}
         </h2>

@@ -5,18 +5,28 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import Image from "@/components/ui/SiteImage";
 import NotificationBell from "@/components/layout/NotificationBell";
+import BarChart from "@/components/icons/fluent/bar-chart";
+import VideoGame from "@/components/icons/fluent/video-game";
+import BustsInSilhouette from "@/components/icons/fluent/busts-in-silhouette";
+import Key from "@/components/icons/fluent/key";
+import AdmissionTickets from "@/components/icons/fluent/admission-tickets";
+import CircusTent from "@/components/icons/fluent/circus-tent";
+import SpiralCalendar from "@/components/icons/fluent/spiral-calendar";
+import LadyBeetle from "@/components/icons/fluent/lady-beetle";
+import FileCabinet from "@/components/icons/fluent/file-cabinet";
+import House from "@/components/icons/fluent/house";
 import { usePathname } from "next/navigation";
 
 const navItems = [
-  { href: "/admin", label: "仪表盘", icon: "📊" },
-  { href: "/admin/projects", label: "作品管理", icon: "🎮" },
-  { href: "/admin/members", label: "成员管理", icon: "👥" },
-  { href: "/admin/users", label: "用户管理", icon: "🔑" },
-  { href: "/admin/invites", label: "邀请码", icon: "🎫" },
-  { href: "/admin/activities", label: "活动管理", icon: "🎪" },
-  { href: "/admin/history-events", label: "历史事件", icon: "📆" },
-  { href: "/admin/errors", label: "前端错误", icon: "🐞" },
-  { href: "/admin/monitoring", label: "系统管理", icon: "🗄️" },
+  { href: "/admin", label: "仪表盘", Icon: BarChart },
+  { href: "/admin/projects", label: "作品管理", Icon: VideoGame },
+  { href: "/admin/members", label: "成员管理", Icon: BustsInSilhouette },
+  { href: "/admin/users", label: "用户管理", Icon: Key },
+  { href: "/admin/invites", label: "邀请码", Icon: AdmissionTickets },
+  { href: "/admin/activities", label: "活动管理", Icon: CircusTent },
+  { href: "/admin/history-events", label: "历史事件", Icon: SpiralCalendar },
+  { href: "/admin/errors", label: "前端错误", Icon: LadyBeetle },
+  { href: "/admin/monitoring", label: "系统管理", Icon: FileCabinet },
 ];
 
 function SidebarNav({ pathname }: { pathname: string }) {
@@ -32,7 +42,7 @@ function SidebarNav({ pathname }: { pathname: string }) {
               : "text-white/70 hover:bg-white/10 hover:text-white"
           }`}
         >
-          <span>{item.icon}</span>
+          <item.Icon size={16} />
           <span>{item.label}</span>
         </Link>
       ))}
@@ -57,7 +67,7 @@ function SidebarContent({ userEmail, pathname, bellId }: { userEmail: string; pa
           href="/"
           className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-white/70 hover:bg-white/10 hover:text-white transition-colors"
         >
-          <span>🏠</span>
+          <House size={16} />
           <span>返回前台</span>
         </Link>
       </div>

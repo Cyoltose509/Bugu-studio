@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useLang } from "@/lib/i18n/LangProvider";
 import LinkIcon from "@/components/icons/LinkIcon";
+import Pencil from "@/components/icons/fluent/pencil";
 import {
   LINK_GROUPS,
   ALL_LINK_PRESETS,
@@ -235,7 +236,7 @@ export default function ProjectLinksEditor({
                       onClick={handleSelectCustom}
                       className="w-full flex items-center gap-2.5 px-2.5 py-1.5 text-xs rounded-lg hover:bg-brand-surface-page text-brand-text-heading transition-colors text-left"
                     >
-                      <span className="w-4 h-4 flex items-center justify-center text-xs">✏️</span>
+                      <span className="w-4 h-4 flex items-center justify-center"><Pencil size={14} /></span>
                       <span className="flex-1 truncate">{t("form.customEllipsis")}</span>
                     </button>
                   </div>

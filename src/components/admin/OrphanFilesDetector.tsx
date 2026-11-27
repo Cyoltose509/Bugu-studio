@@ -2,6 +2,11 @@
 
 import { useState } from "react";
 import { formatDateTime } from "@/lib/utils";
+import Broom from "@/components/icons/fluent/broom";
+import MagnifyingGlass from "@/components/icons/fluent/magnifying-glass";
+import Stethoscope from "@/components/icons/fluent/stethoscope";
+import Warning from "@/components/icons/fluent/warning";
+import CheckMarkButton from "@/components/icons/fluent/check-mark-button";
 
 interface OrphanFile {
   key: string;
@@ -212,7 +217,7 @@ export default function OrphanFilesDetector() {
     <div className="mt-8 bg-card border border-brand-border-subtle rounded-xl p-5 shadow-sm">
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-lg font-semibold text-brand-navy">
-          🧹 R2 野文件检测
+          <Broom size={18} className="mr-1.5 inline" />R2 野文件检测
         </h2>
         <button
           onClick={scan}
@@ -230,7 +235,7 @@ export default function OrphanFilesDetector() {
               扫描中…
             </span>
           ) : (
-            "🔍 检测野文件"
+            <><MagnifyingGlass size={14} /> 检测野文件</>
           )}
         </button>
         <button
@@ -248,7 +253,7 @@ export default function OrphanFilesDetector() {
               诊断中…
             </span>
           ) : (
-            "🩺 诊断"
+            <><Stethoscope size={14} /> 诊断</>
           )}
         </button>
       </div>
@@ -265,13 +270,13 @@ export default function OrphanFilesDetector() {
 
       {diagnosis && (
         <div className={`mb-4 border rounded-lg p-4 text-sm ${diagnosis.multipartUploads?.totalSize > 0 ? "border-[#FFB347] bg-[#FFF8E1]" : "border-brand-green bg-[#F1F8E9]"}`}>
-          <div className="font-semibold mb-2 text-brand-navy">🩺 R2 诊断报告</div>
+          <div className="flex items-center gap-1.5 font-semibold mb-2 text-brand-navy"><Stethoscope size={16} />R2 诊断报告</div>
 
           <div className="grid grid-cols-2 gap-2 mb-3 text-xs">
             <div className="p-2 rounded bg-[#E8F4FD]">
               <div className="font-medium text-brand-blue">ListObjectsV2 扫描</div>
               <div className="text-brand-text-body">{diagnosis.objects.count.toLocaleString()} 个文件，{diagnosis.objects.sizeFormatted}</div>
-              <div className="text-brand-text-muted">扫描 {diagnosis.objects.listPages} 页，IsTruncated: {diagnosis.objects.isTruncated ? "是 ⚠️" : "否 ✅"}</div>
+              <div className="text-brand-text-muted">扫描 {diagnosis.objects.listPages} 页，IsTruncated: {diagnosis.objects.isTruncated ? <><Warning size={12} /> 是</> : <><CheckMarkButton size={12} /> 否</>}</div>
             </div>
             <div className={`p-2 rounded ${diagnosis.multipartUploads?.totalSize > 0 ? "bg-[#FFF3E0]" : "bg-[var(--ui-bg-green-light)]"}`}>
               <div className={`font-medium ${diagnosis.multipartUploads?.totalSize > 0 ? "text-brand-orange" : "text-[var(--ui-text-green)]"}`}>

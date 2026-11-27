@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import UserAvatar from "@/components/ui/UserAvatar";
 import TrophyIcon from "@/components/icons/TrophyIcon";
+import VideoGame from "@/components/icons/fluent/video-game";
 import { ImageDropZone } from "@/components/ui/ImageDropZone";
 import {
   uploadImage,
@@ -701,7 +702,7 @@ export default function JamEntryEditorModal({
                 <div className="mt-1.5 min-w-0">
                   {projectId ? (
                     <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-brand-blue/10 px-2.5 py-1 text-xs font-medium text-brand-blue">
-                      <span className="truncate">🎮 {projectTitle || projectId}</span>
+                      <span className="truncate"><VideoGame size={12} /> {projectTitle || projectId}</span>
                       <button
                         type="button"
                         onClick={() => {

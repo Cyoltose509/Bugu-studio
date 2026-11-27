@@ -7,6 +7,7 @@ import {
   searchWorksForJamLink,
   submitToWorksLibrary,
 } from "@/lib/actions/submissions";
+import VideoGame from "@/components/icons/fluent/video-game";
 
 export default function JamProjectLinkModal({
   activityId,
@@ -184,7 +185,7 @@ export default function JamProjectLinkModal({
                           referrerPolicy="no-referrer"
                         />
                       ) : (
-                        "🎮"
+                        <VideoGame size={18} />
                       )}
                     </div>
                     <div className="min-w-0 flex-1">

@@ -4,6 +4,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import UserAvatar from "@/components/ui/UserAvatar";
 import TrophyIcon from "@/components/icons/TrophyIcon";
+import Clipboard from "@/components/icons/fluent/clipboard";
+import ArtistPalette from "@/components/icons/fluent/artist-palette";
+import OpenBook from "@/components/icons/fluent/open-book";
+import VideoGame from "@/components/icons/fluent/video-game";
+import DirectHit from "@/components/icons/fluent/direct-hit";
+import Locked from "@/components/icons/fluent/locked";
 import { resolveActivityId } from "@/lib/activities/resolve";
 import {
   JAM_ADMIN_ENTRY_TOPIC,
@@ -83,7 +89,7 @@ export default async function JamResultsPage({ params }: { params: Promise<{ id:
         <p className="text-sm text-brand-text-muted">比赛结果</p>
         {activity.theme && (
           <div className="inline-block mt-3 px-4 py-2 rounded-lg bg-[#FFFDF7] border border-[#FFF3E0]">
-            <span className="text-sm text-brand-orange">📋 题目：{activity.theme}</span>
+            <span className="text-sm text-brand-orange"><Clipboard size={14} /> 题目：{activity.theme}</span>
           </div>
         )}
       </div>
@@ -198,9 +204,9 @@ export default async function JamResultsPage({ params }: { params: Promise<{ id:
                           <div key={sc.id} className="text-xs p-2 rounded flex items-start gap-3 bg-[#F8FAFB]">
                             <span className="font-medium shrink-0 text-brand-text-body">{sc.judge.name}</span>
                             <div className="flex gap-3 text-[11px]">
-                              <span>🎨 {(c.art ?? c.creativity ?? "-")}</span>
-                              <span>📖 {(c.story ?? c.execution ?? "-")}</span>
-                              <span>🎮 {(c.gameplay ?? c.theme ?? "-")}</span>
+                              <span><ArtistPalette size={12} /> {(c.art ?? c.creativity ?? "-")}</span>
+                              <span><OpenBook size={12} /> {(c.story ?? c.execution ?? "-")}</span>
+                              <span><VideoGame size={12} /> {(c.gameplay ?? c.theme ?? "-")}</span>
                             </div>
                             <span className="font-bold shrink-0 text-brand-orange">{sc.totalScore} 分</span>
                             {sc.comment && (
@@ -221,7 +227,7 @@ export default async function JamResultsPage({ params }: { params: Promise<{ id:
           {activity.jamJudges.length > 0 && (activity.judgesPublic || isAdmin) && (
             <div className="bg-card rounded-xl border border-brand-border-subtle p-6 mt-6">
               <div className="flex items-center justify-between mb-3">
-                <h2 className="font-semibold text-brand-navy">🎯 评审团</h2>
+                <h2 className="font-semibold text-brand-navy"><DirectHit size={16} className="mr-1" />评审团</h2>
                 {!activity.judgesPublic && isAdmin && (
                   <span className="text-xs px-2 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300 font-normal">
                     评委名单未向公众公开（仅管理可见）
@@ -249,7 +255,7 @@ export default async function JamResultsPage({ params }: { params: Promise<{ id:
           )}
           {activity.jamJudges.length > 0 && !activity.judgesPublic && !isAdmin && (
             <div className="bg-card rounded-xl border border-brand-border-subtle p-5 mt-6 text-center text-sm text-brand-text-muted">
-              🔒 本次活动评委阵容保密 / 未公开
+              <Locked size={14} /> 本次活动评委阵容保密 / 未公开
             </div>
           )}
         </>

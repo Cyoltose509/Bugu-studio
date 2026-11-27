@@ -5,6 +5,7 @@ import Link from "next/link";
 import { canEditProject } from "@/lib/auth/rbac";
 import { useLang } from "@/lib/i18n/LangProvider";
 import { t } from "@/lib/i18n/dict";
+import Pencil from "@/components/icons/fluent/pencil";
 
 export default function EditButton({ slug, submitterId }: { slug: string; submitterId: string }) {
   const { data: session } = useSession();
@@ -23,7 +24,7 @@ export default function EditButton({ slug, submitterId }: { slug: string; submit
         href={`/works/${slug}/edit`}
         className="inline-flex items-center gap-1.5 text-sm px-4 py-2 rounded-lg font-medium transition-colors bg-brand-navy text-white"
       >
-        ✏️ {t(lang, "works.edit.title")}
+        <Pencil size={14} /> {t(lang, "works.edit.title")}
       </Link>
     </div>
   );

@@ -13,6 +13,13 @@ import { auth } from "@/lib/auth/auth";
 import { ProposalStatus } from "@prisma/client";
 import { RichContent } from "@/components/ui/RichContent";
 import TrophyIcon from "@/components/icons/TrophyIcon";
+import Calendar from "@/components/icons/fluent/calendar";
+import RoundPushpin from "@/components/icons/fluent/round-pushpin";
+import Crown from "@/components/icons/fluent/crown";
+import Memo from "@/components/icons/fluent/memo";
+import Locked from "@/components/icons/fluent/locked";
+import GlobeWithMeridians from "@/components/icons/fluent/globe-with-meridians";
+import FluentLink from "@/components/icons/fluent/link";
 import ReviewProposalForm from "@/components/activities/meeting/ReviewProposalForm";
 import AgendaManagePanel from "@/components/activities/meeting/AgendaManagePanel";
 import AgendaTimeline, { type AgendaTimelineItem } from "@/components/activities/meeting/AgendaTimeline";
@@ -361,9 +368,9 @@ async function ActivityDetailContent({ params }: { params: Promise<{ id: string 
         </div>
 
         <p className="text-sm text-brand-text-secondary">
-          📅 {formatActivitySchedule(activity.startTime, activity.endTime, lang, activity.timePending, activity.courseHasClock)}
-          {activity.location ? ` · 📍 ${activity.location}` : ""}
-          {activity.type !== "RECOMMENDATION" && canViewMeetingLinks && activity.meetingUrl ? ` · ${t(lang, "activity.online")}` : ""}
+          <Calendar size={14} className="mr-0.5" /> {formatActivitySchedule(activity.startTime, activity.endTime, lang, activity.timePending, activity.courseHasClock)}
+          {activity.location ? <> · <RoundPushpin size={14} /> {activity.location}</> : ""}
+          {activity.type !== "RECOMMENDATION" && canViewMeetingLinks && activity.meetingUrl ? <> · <FluentLink size={12} /> {t(lang, "activity.online")}</> : ""}
         </p>
 
         {activity.type === "RECOMMENDATION" && activity.recoTag && (
@@ -753,7 +760,7 @@ async function CourseSection({
               <span key={m.id} className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full bg-[#F0F6FA] text-brand-navy">
                 <UserAvatar src={m.user.image} name={m.user.name} size={24} />
                 {m.user.name}
-                {m.role === "LEADER" && <span className="text-brand-orange">👑</span>}
+                {m.role === "LEADER" && <Crown size={14} />}
               </span>
             ))}
           </div>
@@ -841,10 +848,10 @@ async function CourseSection({
                   )}
                 </div>
                 {team.topic && (
-                  <p className="text-xs truncate mb-1 text-brand-orange">📝 {team.topic}</p>
+                  <p className="text-xs truncate mb-1 text-brand-orange"><Memo size={12} className="mr-0.5" /> {team.topic}</p>
                 )}
                 <div className="flex items-center gap-2 text-xs text-brand-text-muted">
-                  <span>👑 {team.members.find((m: any) => m.role === "LEADER")?.user?.name || "?"}</span>
+                  <span><Crown size={12} /> {team.members.find((m: any) => m.role === "LEADER")?.user?.name || "?"}</span>
                   <span>· {t(lang, "activityDetail.memberCountInline", { n: team._count.members })}</span>
                 </div>
                 <div className="flex mt-2 gap-1">
@@ -985,7 +992,7 @@ async function CompetitionSection({
               <span key={m.id} className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full bg-[#F0F6FA] text-brand-navy">
                 <UserAvatar src={m.user.image} name={m.user.name} size={24} />
                 {m.user.name}
-                {m.role === "LEADER" && <span className="text-brand-orange">👑</span>}
+                {m.role === "LEADER" && <Crown size={14} />}
               </span>
             ))}
             {myTeam._count.members < 5 && (
@@ -1078,7 +1085,7 @@ async function CompetitionSection({
                   )}
                 </div>
                 <div className="flex items-center gap-2 text-xs text-brand-text-muted">
-                  <span>👑 {team.members.find((m: any) => m.role === "LEADER")?.user?.name || "?"}</span>
+                  <span><Crown size={12} /> {team.members.find((m: any) => m.role === "LEADER")?.user?.name || "?"}</span>
                   <span>· {t(lang, "activityDetail.memberCountInline", { n: team._count.members })}</span>
                 </div>
                 <div className="flex mt-2 gap-1">
@@ -1103,7 +1110,7 @@ async function CompetitionSection({
               <h3 className="font-semibold text-brand-navy">{t(lang, "activityDetail.judges")}</h3>
               {activity.judgesPublic === false && isAdmin && (
                 <span className="text-[11px] px-2 py-0.5 rounded-full font-medium bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20">
-                  🔒 {t(lang, "judging.judgesConfidentialAdminBadge")}
+                  <Locked size={12} /> {t(lang, "judging.judgesConfidentialAdminBadge")}
                 </span>
               )}
             </div>
@@ -1129,7 +1136,7 @@ async function CompetitionSection({
           </div>
         ) : (
           <div className="bg-card rounded-xl border p-4 border-brand-border-subtle flex items-center gap-2 text-xs text-brand-text-muted">
-            <span>🔒</span>
+            <Locked size={14} />
             <span>{t(lang, "judging.judgesConfidentialNotice")}</span>
           </div>
         )
@@ -1160,7 +1167,7 @@ async function CompetitionSection({
       {activity.judgingMode === "EXTERNAL" && (
         <div className="bg-card rounded-xl border border-brand-border-subtle p-6 text-center space-y-2">
           <h3 className="font-semibold text-brand-navy flex items-center justify-center gap-1.5 text-sm">
-            <span>🌐</span> {t(lang, "judging.modeExternal")}
+            <GlobeWithMeridians size={14} /> {t(lang, "judging.modeExternal")}
           </h3>
           <p className="text-xs text-brand-text-secondary max-w-md mx-auto">
             {t(lang, "judging.modeExternalNotice")}

@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 import type { AuditAction } from "@prisma/client";
+import Clipboard from "@/components/icons/fluent/clipboard";
+import Wastebasket from "@/components/icons/fluent/wastebasket";
+import Warning from "@/components/icons/fluent/warning";
 
 interface AuditLogEntry {
   id: string;
@@ -120,7 +123,7 @@ export default function AuditLogsSection() {
         className="w-full flex items-center justify-between text-left"
       >
         <div>
-          <h3 className="text-lg font-semibold text-brand-navy">📋 审计日志</h3>
+          <h3 className="flex items-center gap-1.5 text-lg font-semibold text-brand-navy"><Clipboard size={18} />审计日志</h3>
           <p className="text-sm mt-0.5 text-brand-text-muted">数据库操作记录，支持按类型和表筛选</p>
         </div>
         <span
@@ -177,7 +180,7 @@ export default function AuditLogsSection() {
                   onClick={() => setShowDeleteLastN(true)}
                   className="text-xs px-2 py-1 rounded border transition-colors disabled:opacity-50 border-brand-border-subtle text-brand-text-muted bg-card"
                 >
-                  🗑️ 删末尾N条
+                  <Wastebasket size={12} /> 删末尾N条
                 </button>
               ) : (
                 <div className="flex items-center gap-1.5">
@@ -223,7 +226,7 @@ export default function AuditLogsSection() {
                   onClick={() => setShowDeleteAll(true)}
                   className="text-xs px-2 py-1 rounded border transition-colors disabled:opacity-50 border-[var(--ui-bg-red-light)] text-[var(--ui-text-red)] bg-card"
                 >
-                  🗑️ 删除全部
+                  <Wastebasket size={12} /> 删除全部
                 </button>
               ) : (
                 <div className="flex items-center gap-1.5">
@@ -272,7 +275,7 @@ export default function AuditLogsSection() {
             </div>
           )}
 
-          {error && <div className="text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2">⚠️ {error}</div>}
+          {error && <div className="flex items-center gap-1.5 text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2"><Warning size={14} /> {error}</div>}
 
           {loading ? (
             <div className="text-center py-6 text-sm text-brand-text-muted">加载中...</div>

@@ -148,7 +148,7 @@ export const dict = {
   "activity.ongoing": { cn: "进行中", en: "Ongoing" },
   "activity.upcoming": { cn: "即将开始", en: "Upcoming" },
   "activity.past": { cn: "已结束", en: "Ended" },
-  "activity.online": { cn: "🔗 线上", en: "🔗 Online" },
+  "activity.online": { cn: "线上", en: "Online" },
   "activities.archive": { cn: "活动档案", en: "Activity Archive" },
   "activities.recommendations": { cn: "活动推荐", en: "Recommended Events" },
   "activities.calendarView": { cn: "月历", en: "Calendar" },

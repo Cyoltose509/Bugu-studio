@@ -13,6 +13,7 @@ import FilterNavLink from "./FilterNavLink";
 import { buildActiveChips, buildUrl } from "@/lib/works/filters";
 import { useLang } from "@/lib/i18n/LangProvider";
 import { t, type DictKey } from "@/lib/i18n/dict";
+import MagnifyingGlass from "@/components/icons/fluent/magnifying-glass";
 
 const SORT_LABEL_KEY: Record<string, DictKey> = {
   date: "works.sort.date",
@@ -142,7 +143,7 @@ export default function WorksToolbar({
             className={`w-9 h-9 flex items-center justify-center rounded-lg border transition-colors shrink-0 active:scale-95 border-brand-border-subtle ${searchOpen ? "bg-brand-surface text-brand-blue" : "bg-card text-brand-text-muted"}`}
             title={searchOpen ? t(lang, "works.closeSearch") : t(lang, "works.search")}
           >
-            {searchOpen ? "✕" : "🔍"}
+            {searchOpen ? "✕" : <MagnifyingGlass size={16} />}
           </button>
           <div
             className={`overflow-hidden transition-all duration-300 ${searchOpen ? "max-w-[220px] opacity-100 ml-2" : "max-w-0 opacity-0 ml-0"}`}

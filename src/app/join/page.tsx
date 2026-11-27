@@ -6,6 +6,7 @@ import {cachedQuery} from "@/lib/db/cache";
 import {ProjectStatus} from "@prisma/client";
 import {getLang} from "@/lib/i18n/getLang";
 import {t} from "@/lib/i18n/dict";
+import RedHeart from "@/components/icons/fluent/red-heart";
 
 export async function generateMetadata(): Promise<Metadata> {
     const lang = await getLang();
@@ -215,7 +216,7 @@ export default async function JoinPage() {
                                         </h4>
                                         <div className="flex items-center gap-2 mt-1">
                                             <span className="text-xs text-brand-text-muted">{p.developYear}</span>
-                                            <span className="text-xs text-brand-orange">❤️ {p._count.likes}</span>
+                                            <span className="text-xs text-brand-orange"><RedHeart size={12} /> {p._count.likes}</span>
                                         </div>
                                     </div>
                                 </Link>

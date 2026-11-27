@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useLang } from "@/lib/i18n/LangProvider";
+import DizzyFace from "@/components/icons/fluent/dizzy-face";
 
 /**
  * 作品库列表页错误边界
@@ -17,7 +18,7 @@ export default function WorksError({
   return (
     <div className="min-h-[60vh] flex items-center justify-center px-4">
       <div className="text-center">
-        <div className="text-4xl mb-4">😵</div>
+        <div className="mb-4 flex justify-center"><DizzyFace size={36} /></div>
         <h2 className="text-xl font-bold mb-2 text-brand-navy">
           {t("error.loadFailed")}
         </h2>

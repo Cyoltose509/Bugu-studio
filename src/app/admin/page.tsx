@@ -8,6 +8,10 @@ import { cachedQuery } from "@/lib/db/cache";
 import Link from "next/link";
 import { ProjectStatus } from "@prisma/client";
 import { isMockDataEnabled, mockAdminDashboard } from "@/lib/mock/frontend-data";
+import BustInSilhouette from "@/components/icons/fluent/bust-in-silhouette";
+import BustsInSilhouette from "@/components/icons/fluent/busts-in-silhouette";
+import VideoGame from "@/components/icons/fluent/video-game";
+import HourglassNotDone from "@/components/icons/fluent/hourglass-not-done";
 
 export const dynamic = "force-dynamic";
 
@@ -108,10 +112,10 @@ export default async function AdminDashboard() {
   } = await loadDashboard();
 
   const stats = [
-    { label: "注册用户", value: userCount, icon: "👤", textClass: "text-brand-blue", href: "/admin/users" },
-    { label: "社团成员", value: memberCount, icon: "👥", textClass: "text-brand-green", href: "/admin/members" },
-    { label: "作品总数", value: projectCount, icon: "🎮", textClass: "text-brand-orange", href: "/admin/projects" },
-    { label: "待审核", value: pendingCount, icon: "⏳", textClass: "text-[#E8A040]", href: "/admin/projects?status=PENDING" },
+    { label: "注册用户", value: userCount, icon: <BustInSilhouette size={22} />, textClass: "text-brand-blue", href: "/admin/users" },
+    { label: "社团成员", value: memberCount, icon: <BustsInSilhouette size={22} />, textClass: "text-brand-green", href: "/admin/members" },
+    { label: "作品总数", value: projectCount, icon: <VideoGame size={22} />, textClass: "text-brand-orange", href: "/admin/projects" },
+    { label: "待审核", value: pendingCount, icon: <HourglassNotDone size={22} />, textClass: "text-[#E8A040]", href: "/admin/projects?status=PENDING" },
   ];
 
   return (
@@ -135,7 +139,7 @@ export default async function AdminDashboard() {
             className="bg-card rounded-xl border p-5 shadow-sm hover:shadow-md transition-shadow border-brand-border-subtle"
           >
             <div className="flex items-center justify-between mb-3">
-              <span className="text-2xl">{s.icon}</span>
+              <span className="flex items-center">{s.icon}</span>
               <span className={`text-3xl font-bold ${s.textClass}`}>{s.value}</span>
             </div>
             <div className="text-sm font-medium text-brand-text-body">{s.label}</div>
