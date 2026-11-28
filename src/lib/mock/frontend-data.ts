@@ -268,11 +268,11 @@ export function mockActivitiesBuckets() {
     )
     .sort((a, b) => b.endTime.getTime() - a.endTime.getTime())
     .slice(0, 12);
-  // 活动推荐：仅未结束的（待定视为有效），最新在前
+  // 活动推荐：过期的也留着（排到末尾并变灰），按开始时间由近及远，没标注时间的垫底
   const recommendations = list
-    .filter((a) => isReco(a) && a.status === "PUBLISHED" && (a.timePending || a.endTime.getTime() >= now))
-    .sort(compareActivitiesNewestFirst)
-    .slice(0, 12);
+    .filter((a) => isReco(a) && a.status === "PUBLISHED")
+    .sort(compareActivitiesSoonestFirst)
+    .slice(0, 20);
   return [ongoing, upcoming, past, recommendations] as const;
 }
 

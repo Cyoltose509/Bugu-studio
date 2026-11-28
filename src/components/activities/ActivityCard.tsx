@@ -63,11 +63,14 @@ export default function ActivityCard({
   lang,
   badge,
   countdown,
+  compact,
 }: {
   a: ActivityCardData;
   lang: Lang;
   badge?: "ongoing" | "upcoming" | "past";
   countdown?: React.ReactNode;
+  /** 窄栏用：去掉简介行，整张卡矮 21px，好在一列里多塞一张 */
+  compact?: boolean;
 }) {
   const coverSrc = a.coverImage || DEFAULT_ACTIVITY_COVER;
   const displayTitle = localizeActivityTitle(a.title, lang);
@@ -110,7 +113,7 @@ export default function ActivityCard({
         </div>
 
         {/* 信息区：固定三行，避免有/无简介、地点长短导致卡片高低不一 */}
-        <div className="p-3 flex flex-col gap-1 flex-1 min-h-[4.75rem]">
+        <div className={`p-3 flex flex-col gap-1 flex-1 ${compact ? "min-h-0" : "min-h-[4.75rem]"}`}>
           <h3 className="text-sm font-semibold group-hover:text-brand-blue transition-colors line-clamp-1 text-brand-text-heading">
             {displayTitle}
           </h3>
@@ -118,9 +121,11 @@ export default function ActivityCard({
             {formatActivitySchedule(a.startTime, a.endTime, lang, a.timePending, a.courseHasClock)}
             {a.location ? ` · ${a.location}` : ""}
           </p>
-          <p className="text-xs line-clamp-1 text-brand-text-secondary min-h-[1rem]">
-            {a.summary || "\u00A0"}
-          </p>
+          {!compact && (
+            <p className="text-xs line-clamp-1 text-brand-text-secondary min-h-[1rem]">
+              {a.summary || "\u00A0"}
+            </p>
+          )}
         </div>
       </div>
     </Link>

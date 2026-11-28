@@ -7,6 +7,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: BASE_URL, lastModified: new Date(), changeFrequency: "weekly", priority: 1 },
     { url: `${BASE_URL}/works`, lastModified: new Date(), changeFrequency: "daily", priority: 0.9 },
+    { url: `${BASE_URL}/updates`, lastModified: new Date(), changeFrequency: "daily", priority: 0.85 },
     { url: `${BASE_URL}/members`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.8 },
     { url: `${BASE_URL}/activities`, lastModified: new Date(), changeFrequency: "daily", priority: 0.8 },
     { url: `${BASE_URL}/history`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.7 },
@@ -63,7 +64,28 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.7,
     }));
 
-    return [...staticRoutes, ...projectRoutes, ...memberRoutes, ...activityRoutes];
+    // 动态路由：已发布的更新日志（每条都有独立页，值得收）
+    const logs = await prisma.projectLog.findMany({
+      where: { publishedAt: { not: null }, project: { status: "PUBLISHED" } },
+      select: { id: true, publishedAt: true },
+      orderBy: { publishedAt: "desc" },
+      take: 1000,
+    });
+
+    const logRoutes: MetadataRoute.Sitemap = logs.map((l) => ({
+      url: `${BASE_URL}/log/${l.id}`,
+      lastModified: l.publishedAt ?? undefined,
+      changeFrequency: "monthly" as const,
+      priority: 0.55,
+    }));
+
+    return [
+      ...staticRoutes,
+      ...projectRoutes,
+      ...memberRoutes,
+      ...activityRoutes,
+      ...logRoutes,
+    ];
   } catch {
     // 构建环境或 DB 暂不可达时仍允许完成构建
     return staticRoutes;

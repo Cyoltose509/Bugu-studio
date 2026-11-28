@@ -29,6 +29,7 @@ export function Footer({ lang = "cn" }: { lang?: Lang }) {
                                 <h3 className="text-sm font-semibold mb-3 text-[#333] dark:text-[#ccd]">{t(lang, "footer.quickLinks")}</h3>
                                 <ul className="space-y-2 text-sm text-[#777] dark:text-[#889]">
                                     <li><Link href="/works" className="hover:text-[#3388BB] transition-colors">{t(lang, "nav.works")}</Link></li>
+                                    <li><Link href="/updates" className="hover:text-[#3388BB] transition-colors">{t(lang, "nav.updates")}</Link></li>
                                     <li><Link href="/members" className="hover:text-[#3388BB] transition-colors">{t(lang, "footer.membersList")}</Link></li>
                                     <li><Link href="/activities" className="hover:text-[#3388BB] transition-colors">{t(lang, "footer.clubActivities")}</Link></li>
                                     <li><Link href="/history" className="hover:text-[#3388BB] transition-colors">{t(lang, "footer.clubHistory")}</Link></li>

@@ -16,7 +16,7 @@ import {apiResponse, apiError, generateSlug} from "@/lib/utils";
 import {invalidateCache} from "@/lib/db/cache";
 import {notifyNewProject, notifyProjectPublished, notifyProjectEdit, notifyProjectReviewResult, notifyMentions} from "@/lib/services/notification";
 import {cachedQuery} from "@/lib/db/cache";
-import {ProjectStatus} from "@prisma/client";
+import {ProjectStatus, ProjectType} from "@prisma/client";
 import { deleteFromR2, deleteManyFromR2 } from "@/lib/utils/upload";
 import { withoutCourseMediaReferences } from "@/lib/activities/course-media";
 import { courseActivityIdsForProject, invalidateCourseActivities } from "@/lib/activities/course-showcase-cache";
@@ -303,6 +303,37 @@ export async function PATCH(request: NextRequest, {params}: RouteParams) {
         statusCode: 200,
     });
 
+    // ── 阶段变更自动落一条 STAGE 日志 ──
+    // 手填阶段容易和作品真实状态对不上（改了作品却忘了发日志，或发了日志没改作品），
+    // 所以阶段日志只由这里生成。作者要补充说明，编辑那一条即可。
+    const nextType = (projectData as { type?: string }).type;
+    if (
+        nextType &&
+        nextType !== project.type &&
+        updated.status === ProjectStatus.PUBLISHED
+    ) {
+        try {
+            const now = new Date();
+            await prisma.projectLog.create({
+                data: {
+                    projectId: id,
+                    authorId: session.user.id,
+                    kind: "STAGE",
+                    bodyText: "",
+                    stageFrom: project.type,
+                    stageTo: nextType as ProjectType,
+                    publishedAt: now,
+                },
+            });
+            if (!updated.shelvedAt) {
+                await prisma.project.update({ where: { id }, data: { bumpAt: now } });
+            }
+        } catch (e) {
+            // 日志是附带产物，失败了不能把作品编辑一起回滚
+            console.error("[ProjectPATCH] auto STAGE log failed:", e);
+        }
+    }
+
     // ── 重新提交时通知管理员 ──
     if (isResubmit) {
         await notifyNewProject({
@@ -350,6 +381,7 @@ export async function PATCH(request: NextRequest, {params}: RouteParams) {
     revalidatePath("/members");
     revalidatePath("/works");
     revalidatePath(`/works/${updated.slug}`);
+    revalidatePath("/updates");
     revalidatePath("/admin/projects");
     await invalidateCourseActivities(await courseActivityIdsForProject(id));
 

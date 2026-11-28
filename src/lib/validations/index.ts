@@ -121,6 +121,97 @@ export const reviewSchema = z.object({
 });
 
 // ============================================================
+// 作品更新日志（ProjectLog）
+// ============================================================
+
+/** B 站 BV 号：BV + 10 位字母数字 */
+const BV_ID_RE = /^BV[0-9A-Za-z]{10}$/;
+
+const logMediaUrl = z.string().min(1).max(2048);
+
+const logStageEnum = z.enum([
+  "IN_DEVELOPMENT",
+  "TRIAL_DEMO",
+  "OFFICIAL_RELEASE",
+]);
+
+export const projectLogCreateSchema = z
+  .object({
+    kind: z.enum(["POST", "STAGE", "MILESTONE"]).default("POST"),
+    title: z.string().max(120, "标题最多 120 字").optional(),
+    bodyText: z.string().max(20000, "正文最多 20000 字").default(""),
+    coverImage: logMediaUrl.optional(),
+    images: z.array(logMediaUrl).max(12, "最多 12 张图").default([]),
+    bvId: z.string().regex(BV_ID_RE, "BV 号格式不正确").optional(),
+    linkUrl: z.string().url("链接格式不正确").max(2048).optional(),
+    linkLabel: z.string().max(20, "链接名称最多 20 字").optional(),
+    stageFrom: logStageEnum.optional(),
+    stageTo: logStageEnum.optional(),
+    isPinned: z.boolean().default(false),
+    /** true = 先存成草稿，只有作品可编辑者看得到；默认直接发布 */
+    isDraft: z.boolean().default(false),
+  })
+  .superRefine((d, ctx) => {
+    // 阶段字段只属于 STAGE；反过来 STAGE 必须说明变到哪一档（与库里的 CHECK 约束一致）
+    if (d.kind === "STAGE") {
+      if (!d.stageTo) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["stageTo"],
+          message: "阶段变更要指明变到哪一档",
+        });
+      }
+      return;
+    }
+    if (d.stageFrom || d.stageTo) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["kind"],
+        message: "只有阶段变更能带阶段字段",
+      });
+    }
+    // 草稿是半成品，正文可以空着；但整条不能什么都没有
+    if (d.isDraft) {
+      if (!d.bodyText.trim() && !d.title?.trim()) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["bodyText"],
+          message: "草稿至少要有个标题或正文",
+        });
+      }
+      return;
+    }
+    // 发布的日志正文不能为空：只有标题没有正文，读者点进去是空的
+    if (!d.bodyText.trim()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["bodyText"],
+        message: "正文不能为空",
+      });
+    }
+  });
+
+/** 编辑日志：只改内容，kind 与阶段字段创建后固定 */
+export const projectLogUpdateSchema = z.object({
+  title: z.string().max(120, "标题最多 120 字").optional(),
+  /** 正文下限交给接口判：草稿可以空，发布时必须有 */
+  bodyText: z.string().trim().max(20000, "正文最多 20000 字").optional(),
+  coverImage: logMediaUrl.nullable().optional(),
+  images: z.array(logMediaUrl).max(12, "最多 12 张图").optional(),
+  bvId: z.string().regex(BV_ID_RE, "BV 号格式不正确").nullable().optional(),
+  linkUrl: z
+    .string()
+    .url("链接格式不正确")
+    .max(2048)
+    .nullable()
+    .optional(),
+  linkLabel: z.string().max(20, "链接名称最多 20 字").nullable().optional(),
+  isPinned: z.boolean().optional(),
+  /** true = 撤回成草稿；false = 发布（草稿首次发布时打上 publishedAt） */
+  isDraft: z.boolean().optional(),
+});
+
+// ============================================================
 // 成员相关
 // ============================================================
 
@@ -144,7 +235,7 @@ export const paginationSchema = z.object({
 export const projectQuerySchema = paginationSchema.extend({
   q: z.string().max(200).optional(),
   type: z
-    .enum(["IN_DEVELOPMENT", "TRIAL_DEMO", "OFFICIAL_RELEASE", "DEMO", "STEAM", "ITCH", "OTHER"])
+    .enum(["IN_DEVELOPMENT", "TRIAL_DEMO", "OFFICIAL_RELEASE"])
     .optional(),
   tag: z.string().optional(),
   year: z.coerce.number().int().optional(),

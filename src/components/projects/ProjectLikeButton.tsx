@@ -1,34 +1,36 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { useSession } from "next-auth/react";
 
 interface Props {
   projectId: string;
   initialCount: number;
   initialLiked?: boolean;
+  /**
+   * 由服务端按当前会话算好：登录且非 GUEST 才能点赞。
+   * 不给默认值（false）时按钮呈只读态，与未登录一致。
+   * 这里刻意不调 useSession()：本组件在详情页是服务端直出的一部分，
+   * 一旦 SessionProvider 上下文缺失（SSR 重渲染 / dev 热更新），
+   * useSession 会直接抛错把整页拖垮，而它需要的只是「能不能点」这一个布尔值。
+   */
+  canLike?: boolean;
 }
 
-export default function ProjectLikeButton({ projectId, initialCount, initialLiked }: Props) {
-  const { data: session, status } = useSession();
+export default function ProjectLikeButton({
+  projectId,
+  initialCount,
+  initialLiked,
+  canLike = false,
+}: Props) {
   const [count, setCount] = useState(initialCount);
   const [liked, setLiked] = useState(initialLiked ?? false);
   const [animating, setAnimating] = useState(false);
-  const [canLike, setCanLike] = useState(false);
+  const [allowed, setAllowed] = useState(canLike);
   const [loading, setLoading] = useState(false);
 
-  // session 加载完成后：若未提供 initialLiked 则拉取服务端真实状态
+  // 服务端没算 initialLiked 时（老调用方），再向接口要一次真实状态
   useEffect(() => {
-    if (status === "loading") return;
-    if (initialLiked !== undefined) {
-      // 服务端已提供 liked 状态，无需额外 GET 请求
-      const can = !!(session?.user?.id && session.user.role !== "GUEST");
-      setCanLike(can);
-      return;
-    }
-
-    const can = !!(session?.user?.id && session.user.role !== "GUEST");
-    setCanLike(can);
+    if (initialLiked !== undefined) return;
 
     fetch(`/api/projects/${projectId}/like`, { method: "GET" })
       .then((r) => r.json())
@@ -36,13 +38,13 @@ export default function ProjectLikeButton({ projectId, initialCount, initialLike
         const body = d.data ?? d;
         setCount(body.likeCount ?? initialCount);
         setLiked(body.liked ?? false);
-        setCanLike(body.canLike ?? can);
+        setAllowed((prev) => body.canLike ?? prev);
       })
       .catch(() => {});
-  }, [projectId, initialCount, initialLiked, status, session]);
+  }, [projectId, initialCount, initialLiked]);
 
   const toggle = useCallback(async () => {
-    if (!canLike || loading) return;
+    if (!allowed || loading) return;
 
     setLoading(true);
     setAnimating(true);
@@ -66,9 +68,9 @@ export default function ProjectLikeButton({ projectId, initialCount, initialLike
     } finally {
       setLoading(false);
     }
-  }, [canLike, loading, projectId]);
+  }, [allowed, loading, projectId]);
 
-  const isDisabled = !canLike || loading;
+  const isDisabled = !allowed || loading;
 
   return (
     <button
@@ -77,7 +79,7 @@ export default function ProjectLikeButton({ projectId, initialCount, initialLike
       className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-all select-none border-2 ${
         isDisabled ? "opacity-50 cursor-not-allowed" : "hover:shadow-sm hover:brightness-95 active:brightness-90"
       } ${liked ? "bg-brand-orange/10 border-brand-orange text-brand-orange" : "bg-brand-surface-page border-brand-border-subtle text-brand-text-body"} ${animating ? "scale-[1.15]" : "scale-100"}`}
-      title={loading ? (liked ? "取消点赞中…" : "点赞中…") : !canLike ? "登录后方可点赞" : liked ? "取消点赞" : "点赞"}
+      title={loading ? (liked ? "取消点赞中…" : "点赞中…") : !allowed ? "登录后方可点赞" : liked ? "取消点赞" : "点赞"}
       type="button"
     >
       {loading ? (

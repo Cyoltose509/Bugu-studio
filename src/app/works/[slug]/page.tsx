@@ -20,6 +20,9 @@ import EditButton from "@/components/works/EditButton";
 import DeleteOwnProjectButton from "@/components/works/DeleteOwnProjectButton";
 import ApproveButton from "@/components/works/ApproveButton";
 import CommentSection from "@/components/projects/CommentSection";
+import ProjectLogTimeline, { type ProjectLogView } from "@/components/projects/ProjectLogTimeline";
+import { canEditProject } from "@/lib/auth/rbac";
+import { TYPE_LABEL_KEYS } from "@/lib/works/stage-labels";
 import ProjectLikeButton from "@/components/projects/ProjectLikeButton";
 import { RichContent } from "@/components/ui/RichContent";
 import LinkIcon from "@/components/icons/LinkIcon";
@@ -117,6 +120,12 @@ const getProject = cache(async (slug: string) => {
           },
         },
         _count: { select: { likes: true } },
+        logs: {
+          // 按发布时间排（不是创建时间）：草稿先写后发，两者会错位
+          orderBy: [{ isPinned: "desc" }, { publishedAt: "desc" }, { createdAt: "desc" }],
+          take: 50,
+          include: { author: { select: { id: true, name: true, image: true } } },
+        },
       },
     })
   , 120);
@@ -206,13 +215,6 @@ const AI_USAGE_LABEL_KEYS: Record<string, DictKey> = {
   AI_MUSIC: "aiUsage.AI_MUSIC",
 };
 
-const TYPE_LABEL_KEYS: Record<string, DictKey> = {
-  IN_DEVELOPMENT: "work.status.IN_DEVELOPMENT",
-  TRIAL_DEMO: "work.status.TRIAL_DEMO",
-  MINI_GAME: "work.status.MINI_GAME",
-  OFFICIAL_RELEASE: "work.status.OFFICIAL_RELEASE",
-};
-
 const PLATFORM_LABELS: Record<string, string> = {
   WINDOWS: "Windows",
   MAC: "macOS",
@@ -241,11 +243,24 @@ async function WorkDetailContent({ params, searchParams }: PageProps) {
   const isReviewer = viewerRole === "ADMIN";
   if (project.status !== ProjectStatus.PUBLISHED && !isSubmitter && !isReviewer) notFound();
 
+  // 已发布作品上面没取 session（只有未发布才 auth），日志区要知道谁能写，单独补一次
+  const logViewer = session ?? (await auth());
+  const canEditLogs = canEditProject(
+    logViewer?.user?.role as any,
+    logViewer?.user?.id ?? "",
+    project.submitterId
+  );
+
+  // 点赞态与点赞权限都在服务端算好传给按钮：按钮不再自己 useSession()，
+  // 否则 SSR 重渲染时一旦 SessionProvider 上下文缺失，useSession 会抛错把整页带崩
+  const likeViewerId = logViewer?.user?.id ?? null;
+  const canLike = !!likeViewerId && logViewer?.user?.role !== "GUEST";
+
   // ── 并行：点赞状态 + 相邻导航 ──
   const [likeResult, navResult] = await Promise.all([
-    session?.user?.id && !isMockDataEnabled()
+    likeViewerId && !isMockDataEnabled()
       ? prisma.projectLike.findUnique({
-          where: { projectId_userId: { projectId: project.id, userId: session.user.id } },
+          where: { projectId_userId: { projectId: project.id, userId: likeViewerId } },
           select: { id: true },
         }).catch(() => null)
       : Promise.resolve(null),
@@ -367,9 +382,17 @@ async function WorkDetailContent({ params, searchParams }: PageProps) {
 
           {/* 点赞 + 编辑 + 删除 + 审核 */}
           <div className="flex items-center gap-3 mb-4 flex-wrap">
-            <ProjectLikeButton projectId={project.id} initialCount={(project as any)._count?.likes ?? 0} initialLiked={initialLiked} />
-            <EditButton slug={project.slug} submitterId={project.submitterId} />
-            <DeleteOwnProjectButton projectId={project.id} submitterId={project.submitterId} />
+            <ProjectLikeButton
+              projectId={project.id}
+              initialCount={(project as any)._count?.likes ?? 0}
+              initialLiked={initialLiked}
+              canLike={canLike}
+            />
+            <EditButton slug={project.slug} editable={canEditLogs} />
+            <DeleteOwnProjectButton
+              projectId={project.id}
+              canDelete={isSubmitter || isReviewer}
+            />
             {session?.user?.role === "ADMIN" && (project.status === "PENDING" || project.status === "REJECTED") && (
               <ApproveButton projectId={project.id} />
             )}
@@ -392,6 +415,19 @@ async function WorkDetailContent({ params, searchParams }: PageProps) {
           <RichContent text={project.description} />
         </p>
       </div>
+
+          {/* ── 更新日志 ── */}
+          <ProjectLogTimeline
+            logs={((project.logs ?? []) as ProjectLogView[]).filter(
+              // 草稿只有能编辑这个作品的人看得到
+              (log) => !!log.publishedAt || canEditLogs
+            )}
+            projectId={project.id}
+            projectSlug={project.slug}
+            lang={lang}
+            canEdit={canEditLogs}
+            currentUserId={logViewer?.user?.id ?? null}
+          />
 
           {/* ── 留言板 ── */}
           <Suspense fallback={<div className="text-xs text-brand-text-muted">{t(lang, "works.commentLoading")}</div>}>

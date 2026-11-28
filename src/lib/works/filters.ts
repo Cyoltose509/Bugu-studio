@@ -11,15 +11,13 @@ import { t, type DictKey } from "@/lib/i18n/dict";
 export const TYPE_OPTIONS = [
     { value: "OFFICIAL_RELEASE", label: "正式上架" },
     { value: "TRIAL_DEMO", label: "提供试玩" },
-    { value: "MINI_GAME", label: "小游戏" },
-    { value: "IN_DEVELOPMENT", label: "开发阶段" },
+    { value: "IN_DEVELOPMENT", label: "开发中" },
 ] as const;
 
 /** 类型值 → 词典键（复用 work.status.*，与作品卡片上的类型标签保持一致） */
 const TYPE_LABEL_KEYS: Record<string, DictKey> = {
     OFFICIAL_RELEASE: "work.status.OFFICIAL_RELEASE",
     TRIAL_DEMO: "work.status.TRIAL_DEMO",
-    MINI_GAME: "work.status.MINI_GAME",
     IN_DEVELOPMENT: "work.status.IN_DEVELOPMENT",
 };
 

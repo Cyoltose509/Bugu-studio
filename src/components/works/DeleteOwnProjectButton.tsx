@@ -1,6 +1,5 @@
 "use client";
 
-import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { deleteOwnProject } from "@/app/works/actions";
@@ -8,23 +7,19 @@ import { useLang } from "@/lib/i18n/LangProvider";
 import { t } from "@/lib/i18n/dict";
 import Wastebasket from "@/components/icons/fluent/wastebasket";
 
+/** 权限由服务端判定后传入，组件不再 useSession()（SSR 重渲染会因为没有 Provider 上下文崩掉整页） */
 export default function DeleteOwnProjectButton({
   projectId,
-  submitterId,
+  canDelete,
 }: {
   projectId: string;
-  submitterId: string;
+  canDelete: boolean;
 }) {
-  const { data: session } = useSession();
   const router = useRouter();
   const { lang } = useLang();
   const [deleting, setDeleting] = useState(false);
 
-  const userId = session?.user?.id;
-  const isAdmin = session?.user?.role === "ADMIN";
-
-  // 只有制作者本人或管理员可以看到删除按钮
-  if (!userId || (userId !== submitterId && !isAdmin)) return null;
+  if (!canDelete) return null;
 
   async function handleDelete() {
     if (!confirm(t(lang, "works.delete.confirm"))) return;

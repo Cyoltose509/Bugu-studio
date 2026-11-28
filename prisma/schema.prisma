@@ -38,16 +38,21 @@ enum ProjectStatus {
   ARCHIVED // 已归档
 }
 
+/// 作品进度：三档阶梯。
+/// 允许任意跳档（不设状态机约束），「已鸽」不是其中一档，而是 Project.shelvedAt 叠加态。
+/// MINI_GAME 已废弃：小游戏的语义由 环境=Web 承担，存量数据按「有无可获取链接」分流到
+/// TRIAL_DEMO / IN_DEVELOPMENT，见 20261125090000_devlog_and_stage_refactor。
 enum ProjectType {
-  IN_DEVELOPMENT   // 开发阶段
+  IN_DEVELOPMENT   // 开发中
   TRIAL_DEMO       // 提供试玩
-  MINI_GAME        // 小游戏
   OFFICIAL_RELEASE // 正式上架
-  // 以下为旧值，保留向下兼容，不再使用
-  DEMO
-  STEAM
-  ITCH
-  OTHER
+}
+
+/// 开发日志条目类型。时间轴按 createdAt 倒序渲染，STAGE 渲染成细胶囊而非卡片。
+enum ProjectLogKind {
+  POST // 普通日志
+  STAGE // 阶段变更
+  MILESTONE // 里程碑
 }
 
 enum AuditAction {
@@ -136,6 +141,7 @@ model User {
   showcaseAuthorships    CourseShowcaseItem[] @relation("ShowcaseAuthor")
   meetingTalks           MeetingTalk[]
   meetingTalkSpeakers    MeetingTalkSpeaker[]
+  projectLogs            ProjectLog[]
 
   // Game Jam
   jamLedTeams           JamTeam[]
@@ -388,6 +394,15 @@ model Project {
   platforms  String[] @default([]) // 支持平台: WINDOWS, MAC, LINUX, ANDROID, IOS, WEB
   awards     String[] @default([]) // 所获奖项
 
+  /// 已鸽（叠加态，可与任意 type 组合）。有值即已鸽，卡片渲染灰书签 + 鸽子图标。
+  /// 写日志时不推进 bumpAt，避免「停更声明」把项目顶到首页。
+  shelvedAt     DateTime?
+  shelvedReason String?   @db.Text
+
+  /// 冒泡排序键 = max(publishedAt, 最近一条日志时间, createdAt)。
+  /// 不用 updatedAt：改标签、纠错别字都会污染它，那不是活跃度。
+  bumpAt DateTime?
+
 
   // 提交信息
   submitterId String
@@ -408,6 +423,7 @@ model Project {
   likes                  ProjectLike[]
   jamSubmissions         JamSubmission[]
   courseShowcaseItems    CourseShowcaseItem[]
+  logs                   ProjectLog[]
 
   @@index([status])
   @@index([type])
@@ -417,6 +433,55 @@ model Project {
   @@index([publishedAt])
   @@index([status, publishedAt])
   @@index([status, type, publishedAt])
+  @@index([bumpAt])
+  @@index([shelvedAt])
+}
+
+/// 开发日志 —— 作品页时间轴与个人主页动态的唯一数据源。
+/// 一条记录同时承担「内容更新」与「阶段变更」（kind=STAGE 时 stageFrom/stageTo 有值）。
+model ProjectLog {
+  id        String         @id @default(cuid())
+  projectId String
+  authorId  String
+  kind      ProjectLogKind @default(POST)
+
+  title     String?
+  /// 正文：纯文本 + @提及 + 自动链接，与作品简介同一套渲染（MentionEditor / RichContent）。
+  /// 本站没有 HTML 编辑器，日志不做内联排版——图片走 images[]，视频走 bvId，正文只管字。
+  bodyText  String         @db.Text
+  /// 列表摘要：纯文本截断（复用 lib/rich-content 的 toPlainCardText 产出）
+  excerpt   String?        @db.Text
+  /// 首图（R2 URL），用于列表卡片
+  coverImage String?
+  images     String[]      @default([])
+
+  /// B 站视频：只在 kind 允许时填。bvCover/bvDuration 写入时抓一次，渲染不再请求 b 站 API
+  bvId       String?
+  bvCover    String?
+  bvDuration Int?
+
+  /// 单一外链（网盘 / itch / steam），与作品级 ProjectLink 分开：日志链接只对这条日志负责
+  linkUrl   String?
+  linkLabel String?
+
+  /// kind=STAGE 时记录变更前后，用于渲染「11/22 开发中 → 提供试玩」细胶囊
+  stageFrom ProjectType?
+  stageTo   ProjectType?
+
+  isPinned  Boolean  @default(false)
+  /// 发布时刻；null = 草稿，只有作品可编辑者看得到，不进聚合流、不进 RSS
+  publishedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  author  User    @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, createdAt])
+  @@index([authorId, createdAt])
+  @@index([projectId, isPinned])
+  @@index([createdAt])
+  @@index([publishedAt])
 }
 
 // 作品截图

@@ -11,11 +11,11 @@ import { ActivityType, ActivityStatus } from "@prisma/client";
 import { isMockDataEnabled, mockActivitiesBuckets } from "@/lib/mock/frontend-data";
 import { DEFAULT_ACTIVITY_COVER } from "@/lib/activities/constants";
 import ActivityTypeCorner from "@/components/activities/ActivityTypeCorner";
-import ActivityCard, {
-  activityTypeLabel,
-  ACTIVITY_STATUS_LABEL,
-} from "@/components/activities/ActivityCard";
+import ActivityCard from "@/components/activities/ActivityCard";
 import ActivityCalendar, { BAR_TONE } from "@/components/activities/ActivityCalendar";
+import ActivitiesHeroSection, { HeroCard, RecoCard } from "@/components/activities/ActivitiesHeroSection";
+import SnapSections from "@/components/activities/SnapSections";
+import Countdown from "@/components/activities/Countdown";
 import AgendaTimeline, { type AgendaTimelineItem } from "@/components/activities/meeting/AgendaTimeline";
 import { AgendaTypeTag, AgendaSpeaker, agendaTypeLabel } from "@/components/activities/meeting/AgendaRow";
 import PlusIcon from "@/components/ui/PlusIcon";
@@ -23,10 +23,10 @@ import { getLang } from "@/lib/i18n/getLang";
 import { t } from "@/lib/i18n/dict";
 import type { Lang } from "@/lib/i18n/config";
 import { auth } from "@/lib/auth/auth";
-import { activityNewestFirstOrder, activitySoonestFirstOrder, activityCalendar, formatActivityDay, formatActivitySchedule } from "@/lib/activities/datetime";
+import { activitySoonestFirstOrder, activityCalendar, formatActivityDay } from "@/lib/activities/datetime";
 import { redactCourseMeetingLinks } from "@/lib/activities/course-meeting-visibility";
+import { orderRecoByTime } from "@/lib/activities/reco-order";
 import { localizeActivityTitle } from "@/lib/activities/title";
-import { recoTagLabel } from "@/lib/activities/recommendation";
 
 export async function generateMetadata(): Promise<Metadata> {
   const lang = await getLang();
@@ -35,9 +35,6 @@ export async function generateMetadata(): Promise<Metadata> {
 export const dynamic = "force-dynamic";
 
 const DEFAULT_COVER = DEFAULT_ACTIVITY_COVER;
-
-// 活动类型 / 状态 → 双语标签（与卡片一起抽到 components/activities/ActivityCard）
-const STATUS_LABEL = ACTIVITY_STATUS_LABEL;
 
 // 右侧栏议程条目（只取展示所需字段）
 type SidebarSpeakerRow = {
@@ -57,78 +54,6 @@ type SidebarTalk = {
   user: SidebarSpeakerRow["user"];
 };
 
-// ── 倒计时 ──────────────────────────────────────────────────
-function Countdown({ startTime, lang }: { startTime: Date; lang: Lang }) {
-  const now = new Date();
-  const diff = startTime.getTime() - now.getTime();
-  if (diff <= 0) return null;
-  const days = Math.floor(diff / 86400000);
-  const hours = Math.floor((diff % 86400000) / 3600000);
-  if (days > 0) return (
-    <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-orange-50 text-brand-orange">
-      {t(lang, "activities.daysLater").replace("{n}", String(days))}
-    </span>
-  );
-  return (
-    <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-orange-50 text-brand-orange">
-      {t(lang, "activities.hoursLater").replace("{n}", String(hours))}
-    </span>
-  );
-}
-
-function HeroCard({ a, lang, status }: { a: any; lang: Lang; status: "ongoing" | "upcoming" | "past" }) {
-  const coverSrc = a.coverImage || DEFAULT_COVER;
-  const displayTitle = localizeActivityTitle(a.title, lang);
-  const statusBadge = status === "ongoing"
-    ? { label: STATUS_LABEL.ongoing[lang], cls: "bg-green-500/80" }
-    : status === "upcoming"
-    ? { label: STATUS_LABEL.upcoming[lang], cls: "bg-orange-400/80" }
-    : { label: STATUS_LABEL.past[lang], cls: "bg-gray-400/80" };
-  return (
-      <Link href={`/activities/${a.id}`} className="group block">
-        <div
-            className="overflow-hidden rounded-2xl border border-brand-border-subtle bg-card"
-        >
-          <div className="relative aspect-[16/9] overflow-hidden">
-            <Image
-                src={coverSrc}
-                alt={displayTitle}
-                fill
-                className="object-cover group-hover:scale-[1.02] transition-transform duration-300"
-                sizes="(max-width: 768px) 100vw, 896px"
-                priority
-            />
-
-            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
-
-            <ActivityTypeCorner type={a.type} label={activityTypeLabel(lang, a.type)} />
-            <div className="absolute top-4 right-4">
-              <span className={`text-xs px-3 py-1 rounded-full text-white backdrop-blur-sm ${statusBadge.cls}`}>
-                {statusBadge.label}
-              </span>
-            </div>
-
-            <div className="absolute bottom-0 left-0 right-0 p-6 text-white">
-              <h2 className="text-2xl font-bold mb-2">
-                {displayTitle}
-              </h2>
-
-              <p className="text-sm opacity-90">
-                {a.timePending || !a.startTime ? (lang === "en" ? "TBD" : "待定") : formatActivityDay(a.startTime, lang)}
-                {a.location ? ` · ${a.location}` : ""}
-              </p>
-
-              {a.summary && (
-                  <p className="mt-3 text-sm opacity-90 line-clamp-2">
-                    {a.summary}
-                  </p>
-              )}
-            </div>
-          </div>
-        </div>
-      </Link>
-  );
-}
 // ── 右侧栏议程：主推活动没有别的活动占位时，用它填这块空白 ──────────
 const AGENDA_PREVIEW_MAX = 6;
 
@@ -228,54 +153,6 @@ function SidebarActivityItem({ a, lang }: { a: any; lang: Lang }) {
   );
 }
 
-// ── 活动推荐卡片：紧凑横排卡，类别绶带 + 倒计时 ────────────
-function RecoCard({ a, lang }: { a: any; lang: Lang }) {
-  const coverSrc = a.coverImage || DEFAULT_COVER;
-  const displayTitle = localizeActivityTitle(a.title, lang);
-  const tagLabel = recoTagLabel(lang, a.recoTag);
-  const ribbonLabel = tagLabel || activityTypeLabel(lang, a.type);
-  const ribbonType = a.recoTag || a.type;
-  const now = Date.now();
-  const isLive = !a.timePending && a.startTime && a.endTime &&
-    new Date(a.startTime).getTime() <= now && new Date(a.endTime).getTime() >= now;
-  return (
-    <Link href={`/activities/${a.id}`} className="group snap-start shrink-0 w-[300px]">
-      <div className="bg-card rounded-xl border border-brand-border-subtle overflow-hidden shadow-sm hover:shadow-md transition-all h-full flex flex-col">
-        <div className="relative aspect-video overflow-hidden bg-brand-surface shrink-0">
-          <Image
-            src={coverSrc}
-            alt={displayTitle}
-            fill
-            className="object-cover group-hover:scale-105 transition-transform duration-300"
-            sizes="300px"
-          />
-          <ActivityTypeCorner type={ribbonType} label={ribbonLabel} />
-          <div className="absolute top-2 right-2">
-            {isLive ? (
-              <span className="text-[11px] px-2 py-0.5 rounded-full text-white bg-green-500/80 backdrop-blur-sm">{STATUS_LABEL.ongoing[lang]}</span>
-            ) : (
-              !a.timePending && a.startTime && <Countdown startTime={new Date(a.startTime)} lang={lang} />
-            )}
-          </div>
-        </div>
-        {/* 信息区与活动档案卡片一致：标题 / 时间·地点 / 简介，三行固定高度 */}
-        <div className="p-3 flex flex-col gap-1 flex-1 min-h-[4.75rem]">
-          <h3 className="text-sm font-semibold group-hover:text-brand-blue transition-colors line-clamp-1 text-brand-text-heading">
-            {displayTitle}
-          </h3>
-          <p className="text-xs text-brand-text-muted line-clamp-1">
-            {formatActivitySchedule(a.startTime, a.endTime, lang, a.timePending, a.courseHasClock)}
-            {a.location ? ` · ${a.location}` : ""}
-          </p>
-          <p className="text-xs line-clamp-1 text-brand-text-secondary min-h-[1rem]">
-            {a.summary || " "}
-          </p>
-        </div>
-      </div>
-    </Link>
-  );
-}
-
 // ── 区间标题 ──────────────────────────────────────────────
 function SectionTitle({ emoji, title }: { emoji: string; title: string }) {
   return (
@@ -310,7 +187,7 @@ export default async function ActivitiesPage({
   const raw = isMockDataEnabled()
     ? mockActivitiesBuckets()
     : await cachedQuery(
-    "activities:list:v4",
+    "activities:list:v6",
     () =>
       Promise.all([
         // 进行中，开始时间从新到旧（活动推荐不进常规桶）
@@ -341,15 +218,15 @@ export default async function ActivitiesPage({
           orderBy: { endTime: "desc" },
           take: 12,
         }),
-        // 活动推荐：仅未结束的（待定视为有效），最新在前
+        // 活动推荐：过期的也留着（不撤下），按活动自身开始时间由近及远；
+        // 过期条目由渲染层统一排到末尾并变灰，用来把右栏那一列填满
         prisma.activity.findMany({
           where: {
             status: ActivityStatus.PUBLISHED,
             type: ActivityType.RECOMMENDATION,
-            OR: [{ timePending: true }, { endTime: { gte: now } }],
           },
-          orderBy: activityNewestFirstOrder,
-          take: 12,
+          orderBy: activitySoonestFirstOrder,
+          take: 20,
         }),
       ]),
     60,
@@ -360,7 +237,7 @@ export default async function ActivitiesPage({
   const safeOngoing  = Array.isArray(ongoing)  ? ongoing.map(stripCourseUrl)  : [];
   const safeUpcoming = Array.isArray(upcoming) ? upcoming.map(stripCourseUrl) : [];
   const safePast     = Array.isArray(past)     ? past.map(stripCourseUrl)     : [];
-  const safeReco     = Array.isArray(recommendations) ? recommendations.map(stripCourseUrl) : [];
+  const safeReco     = Array.isArray(recommendations) ? orderRecoByTime(recommendations.map(stripCourseUrl), now.getTime()) : [];
   const hero =
       safeOngoing[0] ??
       safeUpcoming[0] ??
@@ -421,6 +298,9 @@ export default async function ActivitiesPage({
   const hasHeroAgenda = heroTalks.length > 0;
   const sidebarActivity = hasHeroAgenda && hero ? upcomingList[0] ?? null : null;
   const restUpcoming = upcomingList.slice(sidebarActivity ? 1 : 0);
+  // 主活动没有议程时，「即将开始」和「活动推荐」交给 ActivitiesHeroSection 摆布
+  // （能进右栏就进右栏，塞不下再整行铺开），这里就不重复渲染了
+  const heroOwnsSidebarFeed = !!hero && !hasHeroAgenda;
 
   // 月历视图：全部已发布/归档活动（含推荐类），取排期与悬浮卡片所需字段，按开始时间升序
   const calendarAllRaw: any[] = isCalendar
@@ -465,6 +345,9 @@ export default async function ActivitiesPage({
             : "container mx-auto px-4 py-10 animate-fade-in"
         }
       >
+
+        {/* 非日历视图才开「三段」轻吸附（日历是一屏定高视图，不参与） */}
+        {!isCalendar && <SnapSections />}
 
         {/* 页面头：非日历视图（网格档案）保留顶栏大标题
             标题与按钮同一行（竖屏也如此），简介另起一行，窄屏时缩小字号 */}
@@ -526,7 +409,7 @@ export default async function ActivitiesPage({
         )}
 
         {hero && (
-            <section className="mb-12">
+            <section className="mb-12 snap-block">
               {hasHeroAgenda ? (
               <div className="grid lg:grid-cols-5 gap-6 lg:gap-8">
                 <div className="min-w-0 lg:col-span-3">
@@ -543,14 +426,24 @@ export default async function ActivitiesPage({
                 </div>
               </div>
               ) : (
-                <div className="max-w-4xl">
-                  <HeroCard a={hero} lang={lang} status={heroStatus} />
-                </div>
+                /* 没有议程时右栏会空着，改放「即将开始」和「活动推荐」；
+                   能塞多少由主活动高度决定，塞不下的由组件自己落回下方整行 */
+                <ActivitiesHeroSection
+                  hero={hero}
+                  upcoming={upcomingList}
+                  reco={safeReco}
+                  lang={lang}
+                  status={heroStatus}
+                  nowMs={now.getTime()}
+                />
               )}
             </section>
         )}
 
-        {restUpcoming.length > 0 && (
+        {/* 段二：活动列表（即将开始 / 进行中 / 活动推荐） */}
+        <div className="snap-block">
+        {/* 主活动没有议程时这两段归 ActivitiesHeroSection 管，避免同一条活动渲染两遍 */}
+        {!heroOwnsSidebarFeed && restUpcoming.length > 0 && (
           <section className="mb-12">
             <SectionTitle emoji="" title={t(lang, "activity.upcoming")} />
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 items-stretch">
@@ -572,7 +465,7 @@ export default async function ActivitiesPage({
           </section>
         )}
 
-        {safeReco.length > 0 && (
+        {!heroOwnsSidebarFeed && safeReco.length > 0 && (
           <section className="mb-12">
             <SectionTitle emoji="" title={t(lang, "activities.recommendations")} />
             {/* 一排横排卡片，超出横向滚动；负边距让滚动条贴齐容器 */}
@@ -586,6 +479,10 @@ export default async function ActivitiesPage({
           </section>
         )}
 
+        </div>
+
+        {/* 段三：活动档案 */}
+        <div className="snap-block">
         {safePast.length > 0 && (
             <section>
               <SectionTitle
@@ -600,6 +497,7 @@ export default async function ActivitiesPage({
               </div>
             </section>
         )}
+        </div>
         </>
         )}
 
