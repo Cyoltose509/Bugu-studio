@@ -196,6 +196,11 @@ export default function ActivitiesHeroSection({
   const recoHeaderProbeRef = useRef<HTMLDivElement>(null);
 
   const list = useMemo(() => orderRecoByTime(reco, nowMs), [reco, nowMs]);
+  // 栏目标题右侧的角标只报有效条数，过期的留在列表里填充，但不计数
+  const recoActive = useMemo(
+    () => list.filter((a) => !isExpired(a, nowMs)).length,
+    [list, nowMs],
+  );
   const upTitle = t(lang, "activity.upcoming");
   const recoTitle = t(lang, "activities.recommendations");
 
@@ -266,7 +271,7 @@ export default function ActivitiesHeroSection({
     <div>
       <BlockHeader
         title={recoTitle}
-        total={list.length}
+        total={recoActive}
         expandable={list.length > fit.reco}
         expanded={expanded === "reco"}
         onToggle={() => setExpanded((v) => (v === "reco" ? null : "reco"))}
@@ -303,7 +308,7 @@ export default function ActivitiesHeroSection({
               )}
               {list.length > 0 && (
                 <div ref={recoHeaderProbeRef}>
-                  <BlockHeader title={recoTitle} total={list.length} expandable expanded={false} />
+                  <BlockHeader title={recoTitle} total={recoActive} expandable expanded={false} />
                 </div>
               )}
               {(list[0] || upcoming[0]) && (
