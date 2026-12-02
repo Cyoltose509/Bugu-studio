@@ -39,7 +39,7 @@ async function getRecentLogs() {
             stageTo: true,
             publishedAt: true,
             createdAt: true,
-            author: { select: { id: true, name: true } },
+            author: { select: { id: true, name: true, image: true } },
             project: { select: { slug: true, title: true, coverImage: true } },
           },
         }),
@@ -67,7 +67,7 @@ export default async function HomeUpdates({ lang = "cn" }: { lang?: Lang }) {
         <ol className="relative list-none">
           <span
             aria-hidden
-            className="absolute bottom-3 left-5 top-[19px] w-px rounded bg-brand-border-subtle sm:left-[84px]"
+            className="absolute bottom-3 left-5 top-4 w-px rounded bg-brand-border-subtle sm:left-[104px]"
           />
           {logs.map((log) => (
             <HomeUpdateItem key={log.id} log={log} lang={lang} />
