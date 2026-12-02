@@ -67,7 +67,7 @@ export default async function HomeUpdates({ lang = "cn" }: { lang?: Lang }) {
         <ol className="relative list-none">
           <span
             aria-hidden
-            className="absolute bottom-3 left-5 top-4 w-px rounded bg-brand-border-subtle sm:left-[104px]"
+            className="absolute bottom-3 left-[40px] top-3 w-px rounded bg-brand-border-subtle sm:left-[76px]"
           />
           {logs.map((log) => (
             <HomeUpdateItem key={log.id} log={log} lang={lang} />
