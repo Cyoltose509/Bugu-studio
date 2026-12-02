@@ -189,6 +189,7 @@ export const dict = {
   "home.latestUploads": { cn: "最新上传", en: "Latest Uploads" },
   "home.viewAll": { cn: "查看全部", en: "View All" },
   "home.recentActivities": { cn: "近期活动", en: "Recent Activities" },
+  "home.recentUpdates": { cn: "最新更新", en: "Latest Updates" },
   "home.joinTitle": { cn: "想加入我们？", en: "Want to join us?" },
   "home.joinDesc": {
     cn: "长期开放招新，欢迎对游戏开发充满热情的同学加入。",
@@ -814,7 +815,6 @@ export const dict = {
   "updates.rss": { cn: "RSS 订阅", en: "RSS" },
   "updates.prev": { cn: "上一页", en: "Previous" },
   "updates.next": { cn: "下一页", en: "Next" },
-  "nav.updates": { cn: "更新", en: "Updates" },
 
   "common.home": { cn: "首页", en: "Home" },
 
@@ -1641,6 +1641,7 @@ export const dict = {
   "loading.settings": { cn: "正在加载设置...", en: "Loading settings…" },
   "loading.latestUploads": { cn: "正在加载最新上传...", en: "Loading latest uploads…" },
   "loading.activities": { cn: "加载活动中…", en: "Loading activities…" },
+  "loading.updates": { cn: "加载更新中…", en: "Loading updates…" },
 
   // ── 错误边界 ──
   "error.loadFailed": { cn: "加载失败", en: "Failed to load" },

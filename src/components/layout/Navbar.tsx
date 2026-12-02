@@ -46,7 +46,6 @@ export async function Navbar({ lang = "cn" }: { lang?: Lang }) {
           aria-label={t(lang, "nav.mainAria")}
         >
           <NavLink href="/works">{t(lang, "nav.works")}</NavLink>
-          <NavLink href="/updates">{t(lang, "nav.updates")}</NavLink>
           <NavLink href="/members">{t(lang, "nav.members")}</NavLink>
           <NavLink href="/activities">{t(lang, "nav.activities")}</NavLink>
           <NavLink href="/history">{t(lang, "nav.history")}</NavLink>
@@ -105,12 +104,9 @@ export async function Navbar({ lang = "cn" }: { lang?: Lang }) {
 
       {/* 移动端主导航 — 顶栏下方第二行，全宽 4 等分，缓解顶栏拥挤 */}
       <nav className="md:hidden border-t border-white/10" aria-label={t(lang, "nav.mainAria")}>
-        <div className="container mx-auto px-1 grid grid-cols-5">
+        <div className="container mx-auto px-1 grid grid-cols-4">
           <div className="flex justify-center py-2.5">
             <NavLink href="/works" className="text-[13px]">{t(lang, "nav.works")}</NavLink>
-          </div>
-          <div className="flex justify-center py-2.5">
-            <NavLink href="/updates" className="text-[13px]">{t(lang, "nav.updates")}</NavLink>
           </div>
           <div className="flex justify-center py-2.5">
             <NavLink href="/members" className="text-[13px]">{t(lang, "nav.members")}</NavLink>

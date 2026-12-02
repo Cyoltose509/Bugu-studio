@@ -9,6 +9,7 @@ import localFont from "next/font/local";
 import HomeStats from "@/components/home/HomeStats";
 import LatestProjects from "@/components/home/LatestProjects";
 import HomeActivities from "@/components/home/HomeActivities";
+import HomeUpdates from "@/components/home/HomeUpdates";
 import LogoLoading from "@/components/ui/LogoLoading";
 import {getLang} from "@/lib/i18n/getLang";
 import {t} from "@/lib/i18n/dict";
@@ -80,6 +81,11 @@ export default async function HomePage() {
             {/* 近期活动 */}
             <Suspense fallback={<div className="py-10 text-center text-gray-400 text-sm">{t(lang, "loading.activities")}</div>}>
                 <HomeActivities lang={lang}/>
+            </Suspense>
+
+            {/* 最新更新 — 作品日志的最近几条，挂在近期活动下方 */}
+            <Suspense fallback={<div className="py-10 text-center text-gray-400 text-sm">{t(lang, "loading.updates")}</div>}>
+                <HomeUpdates lang={lang}/>
             </Suspense>
 
             {/* CTA */}

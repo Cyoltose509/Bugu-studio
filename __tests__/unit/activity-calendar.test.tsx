@@ -2,6 +2,7 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
 import ActivityCalendar from "@/components/activities/ActivityCalendar";
+import { activityCalendar } from "@/lib/activities/datetime";
 
 describe("ActivityCalendar", () => {
   const sampleActivities = [
@@ -55,8 +56,9 @@ describe("ActivityCalendar", () => {
 
     // 点击“今”
     fireEvent.click(todayBtn);
-    // 回到当前月份（2026年11月）
-    expect(screen.getByText("2026年11月")).toBeDefined();
+    // 回到当前月份——按系统时间算，写死月份会在下个月挂掉
+    const nowCn = activityCalendar(new Date());
+    expect(screen.getByText(`${nowCn.year}年${nowCn.month}月`)).toBeDefined();
   });
 
   it("renders activities on gantt bar and shows popup card", () => {
