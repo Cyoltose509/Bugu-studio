@@ -11,6 +11,7 @@ import { ProjectStatus } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { cachedQuery } from "@/lib/db/cache";
 import HomeUpdateItem from "@/components/home/HomeUpdateItem";
+import { getCoverTint } from "@/lib/images/cover-tint";
 import { t } from "@/lib/i18n/dict";
 import type { Lang } from "@/lib/i18n/config";
 
@@ -19,9 +20,9 @@ const TAKE = 5;
 async function getRecentLogs() {
   try {
     return await cachedQuery(
-      "home:updates:v2",
-      () =>
-        prisma.projectLog.findMany({
+      "home:updates:v3",
+      async () => {
+        const rows = await prisma.projectLog.findMany({
           where: {
             publishedAt: { not: null },
             project: { status: ProjectStatus.PUBLISHED },
@@ -42,7 +43,17 @@ async function getRecentLogs() {
             author: { select: { id: true, name: true, image: true } },
             project: { select: { slug: true, title: true, coverImage: true } },
           },
-        }),
+        });
+        // 颜色随日志一起进缓存，避免每次渲染都去拉封面
+        return Promise.all(
+          rows.map(async (row) => ({
+            ...row,
+            tint: await getCoverTint(
+              row.coverImage || row.images?.[0] || row.project.coverImage || null,
+            ),
+          })),
+        );
+      },
       120,
     );
   } catch {
@@ -70,7 +81,7 @@ export default async function HomeUpdates({ lang = "cn" }: { lang?: Lang }) {
             className="absolute bottom-3 left-[40px] top-3 w-px rounded bg-brand-border-subtle sm:left-[76px]"
           />
           {logs.map((log) => (
-            <HomeUpdateItem key={log.id} log={log} lang={lang} />
+            <HomeUpdateItem key={log.id} log={log} lang={lang} tint={log.tint} />
           ))}
         </ol>
       </div>

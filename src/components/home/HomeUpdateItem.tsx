@@ -1,12 +1,9 @@
 /**
  * 首页时间轴的单条卡片。
  *
- * 背景色从封面来，不需要给每个作品额外存一个色值：把同一张封面放大后
- * 强模糊，得到那张图的主色，铺满整卡再压一层白让它浅到能写字；右端
- * 叠回清晰的封面，向左渐隐到主色里。所以每张卡片是不同颜色，且色和
- * 右侧那张图对得上。
- *
- * 轴上节点回到小圆点，发布者头像挂在轴左侧、日期下方。
+ * 整卡是一块从封面提取的浅纯色（服务端算好传进来），右端直接接一张清晰的
+ * 封面图，不做模糊、不做渐隐映射——色是色、图是图，边界干净才通透。
+ * 状态变更是独立胶囊；轴上节点是彩色小圆点，头像挂在轴左侧、日期下方。
  */
 
 import Link from "next/link";
@@ -32,7 +29,15 @@ export type HomeUpdateLog = {
   project: { slug: string; title: string; coverImage: string | null };
 };
 
-export default function HomeUpdateItem({ log, lang }: { log: HomeUpdateLog; lang: Lang }) {
+export default function HomeUpdateItem({
+  log,
+  lang,
+  tint,
+}: {
+  log: HomeUpdateLog;
+  lang: Lang;
+  tint?: string;
+}) {
   const publishedAt = log.publishedAt ?? log.createdAt;
   const excerpt = log.excerpt?.trim() || null;
   const title = log.title?.trim() || null;
@@ -40,11 +45,9 @@ export default function HomeUpdateItem({ log, lang }: { log: HomeUpdateLog; lang
   const fromKey = log.stageFrom ? TYPE_LABEL_KEYS[log.stageFrom] : null;
   const toKey = log.stageTo ? TYPE_LABEL_KEYS[log.stageTo] : null;
 
-  // 状态变更是独立的胶囊，不再混进标题文字里
   const stagePill = isStage && (fromKey || toKey);
   const fromLabel = fromKey ? t(lang, fromKey as DictKey) : null;
   const toLabel = toKey ? t(lang, toKey as DictKey) : null;
-  // 没写标题的日志不拿正文冒充标题（会只剩一行半句），让正文占两行
   const heading = title;
   const body = excerpt;
 
@@ -96,38 +99,34 @@ export default function HomeUpdateItem({ log, lang }: { log: HomeUpdateLog; lang
 
         <Link
           href={logHref}
-          className="group relative block overflow-hidden rounded-lg border border-brand-border-subtle bg-card transition-[border-color,box-shadow] duration-200 hover:border-brand-blue/40 hover:shadow-sm"
+          style={{ backgroundColor: tint ?? "hsl(210 16% 94%)" }}
+          className="group relative block overflow-hidden rounded-lg border border-black/[0.06] shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-[border-color,box-shadow] duration-200 hover:border-brand-blue/40 hover:shadow-md"
         >
           {image && (
-            <>
-              {/* 底层：同一张封面铺满，用 backdrop-filter 抹到只剩均色。
-                  不放大底图，模糊半径大于卡片高度时字形会被彻底抹平；
-                  backdrop-filter 也不会像 filter 那样溢出裁剪框。 */}
-              <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-                <SafeImage src={image} alt="" fill className="object-cover" />
-                <div className="absolute inset-0 bg-white/70 backdrop-blur-[100px] backdrop-saturate-150" />
-              </div>
-
-              {/* 右端：清晰封面，向左渐隐，落进上面的纯色里 */}
-              <div
-                aria-hidden
-                className="pointer-events-none absolute inset-y-0 right-0 w-[26%] overflow-hidden sm:w-[34%]"
-              >
-                <SafeImage
-                  src={image}
-                  alt=""
-                  fill
-                  className="object-cover transition-transform duration-500 group-hover:scale-[1.05] [mask-image:linear-gradient(to_left,rgba(0,0,0,1)_0%,rgba(0,0,0,0.85)_25%,rgba(0,0,0,0)_78%)] [-webkit-mask-image:linear-gradient(to_left,rgba(0,0,0,1)_0%,rgba(0,0,0,0.85)_25%,rgba(0,0,0,0)_78%)]"
-                />
-              </div>
-            </>
+            /* 清晰封面直接贴在右端，硬边界；一条极细白线让色块与图分界干净 */
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-y-0 right-0 w-[24%] overflow-hidden sm:w-[30%]"
+            >
+              <SafeImage
+                src={image}
+                alt=""
+                fill
+                className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+              />
+              <span className="absolute inset-y-0 left-0 w-px bg-white/60" />
+            </div>
           )}
 
-          <div className="relative min-h-[76px] py-3.5 pl-4 pr-[26%] sm:pr-[20%]">
+          <div
+            className={`relative min-h-[76px] py-3.5 pl-4 ${
+              image ? "pr-[26%] sm:pr-[32%]" : "pr-4 sm:pr-6"
+            }`}
+          >
             {(heading || stagePill) && (
               <div className="flex min-w-0 items-center gap-2">
                 {stagePill && (
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-brand-orange/35 bg-white/70 px-2 py-[3px] text-[11px] leading-none text-brand-orange">
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-brand-orange/35 bg-white/80 px-2 py-[3px] text-[11px] leading-none text-brand-orange">
                     {fromLabel && <span>{fromLabel}</span>}
                     {fromLabel && toLabel && <span aria-hidden>→</span>}
                     {toLabel && <span className="font-semibold">{toLabel}</span>}
