@@ -103,12 +103,7 @@ export default async function AdminAuditLogsPage({ searchParams }: PageProps) {
 
   return (
     <div className="animate-fade-in space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-brand-navy">审计日志</h1>
-        <Link href="/admin" className="btn-secondary px-4 py-2 rounded-lg text-sm">
-          ← 返回仪表盘
-        </Link>
-      </div>
+      <h1 className="text-2xl font-bold text-brand-navy">审计日志</h1>
 
       {/* 统计卡片 */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">

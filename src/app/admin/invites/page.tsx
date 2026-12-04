@@ -60,10 +60,7 @@ export default async function AdminInvitesPage({ searchParams }: PageProps) {
 
   return (
     <div className="animate-fade-in space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-brand-navy">邀请码管理</h1>
-        <Link href="/admin" className="btn-secondary px-4 py-2 rounded-lg text-sm">← 返回仪表盘</Link>
-      </div>
+      <h1 className="text-2xl font-bold text-brand-navy">邀请码管理</h1>
 
       {/* 创建邀请码 */}
       <div className="bg-card rounded-xl border p-5 shadow-sm border-brand-border-subtle">

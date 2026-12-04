@@ -87,7 +87,6 @@ export default async function AdminActivitiesPage({ searchParams }: PageProps) {
         <div className="flex flex-wrap gap-2">
           <CreateBaituanButton />
           <Link href="/admin/activities/course-settings" className="btn-secondary px-4 py-2 rounded-lg text-sm">公开课链接权限</Link>
-          <Link href="/admin" className="btn-secondary px-4 py-2 rounded-lg text-sm">← 返回仪表盘</Link>
           <Link href="/admin/activities/create" className="btn-primary inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium"><PlusIcon size={16} />创建活动</Link>
         </div>
       </div>

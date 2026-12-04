@@ -59,7 +59,6 @@ export default async function AdminMembersPage({ searchParams }: PageProps) {
         <h1 className="text-2xl font-bold text-brand-navy">成员管理</h1>
         <div className="flex items-center gap-3">
           <GraduateCheckButton />
-          <Link href="/admin" className="btn-secondary px-4 py-2 rounded-lg text-sm">← 返回仪表盘</Link>
         </div>
       </div>
 

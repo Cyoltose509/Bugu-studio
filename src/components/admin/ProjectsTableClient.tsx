@@ -86,17 +86,9 @@ export default function ProjectsTableClient({
 
   return (
     <div className="animate-fade-in space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-brand-navy">
-          作品管理
-        </h1>
-        <Link
-          href="/admin"
-          className="btn-secondary px-4 py-2 rounded-lg text-sm"
-        >
-          ← 返回仪表盘
-        </Link>
-      </div>
+      <h1 className="text-2xl font-bold text-brand-navy">
+        作品管理
+      </h1>
 
       {/* 状态筛选 */}
       <div
