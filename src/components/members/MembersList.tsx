@@ -1,11 +1,11 @@
 "use client";
 
 import { useState, useMemo, useEffect, useRef, type ReactNode } from "react";
-import Image from "@/components/ui/SiteImage";
 import Link from "next/link";
 import UserAvatar from "@/components/ui/UserAvatar";
 import { positionLabel, positionColor } from "@/lib/position";
 import MemberGraph from "./MemberGraph";
+import GraduationCapSticker from "./GraduationCapSticker";
 import { useLang } from "@/lib/i18n/LangProvider";
 import type { DictKey } from "@/lib/i18n/dict";
 
@@ -143,6 +143,8 @@ interface MemberItem {
   grade: number | null;
   joinYear: number | null;
   graduated: boolean;
+  capOffsetX?: number | null;
+  capOffsetY?: number | null;
   position: string;
   userId: string;
   user: { image: string | null } | null;
@@ -379,15 +381,7 @@ export default function MembersList({ members: allMembers, totalCount, activeCou
                     <UserAvatar src={m.user?.image || m.avatar} name={m.displayName} size={48} className="mx-auto" />
                     {m.graduated && (
                       /* 毕业帽当头像框：帽板横跨头像宽度、居中压在头顶，流苏自然垂在左侧 */
-                      <span className="pointer-events-none absolute left-1/2 -translate-x-1/2 -top-[22px] z-10 block w-20 h-[59px] drop-shadow-md" aria-hidden>
-                        <Image
-                          src="/images/graduation-cap.png"
-                          alt=""
-                          width={80}
-                          height={59}
-                          className="w-full h-full object-contain select-none"
-                        />
-                      </span>
+                      <GraduationCapSticker offsetX={m.capOffsetX} offsetY={m.capOffsetY} />
                     )}
                   </div>
                   <div className="text-sm mt-0.5 mx-auto font-medium group-hover:text-brand-blue transition-colors line-clamp-1 flex items-center gap-1 justify-center text-brand-text-heading">

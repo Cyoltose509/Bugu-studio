@@ -266,6 +266,8 @@ model ClubMember {
   workLocation      String? // 工作所在地（敏感信息，仅成员可见，已毕业时填写）
   workPosition      String? // 工作岗位（敏感信息，仅成员可见，已毕业时填写）
   graduated         Boolean  @default(false) // 是否已毕业
+  capOffsetX        Int      @default(0) // 毕业帽贴纸相对默认位置的水平偏移（px）
+  capOffsetY        Int      @default(0) // 毕业帽贴纸相对默认位置的垂直偏移（px）
   skills            String[] @default([]) // 职能标签
   sortOrder         Int      @default(0)
   position          String   @default("MEMBER") // MEMBER | PRESIDENT | VICE_PRESIDENT | PAST_PRESIDENT | PAST_VICE_PRESIDENT | FOUNDER | NON_STUDENT

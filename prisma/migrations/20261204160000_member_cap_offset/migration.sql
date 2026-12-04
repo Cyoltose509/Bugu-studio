@@ -1,0 +1,3 @@
+-- 毕业帽贴纸位置：成员本人和管理员均可调整（相对默认位置的像素偏移）
+ALTER TABLE "ClubMember" ADD COLUMN IF NOT EXISTS "capOffsetX" INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE "ClubMember" ADD COLUMN IF NOT EXISTS "capOffsetY" INTEGER NOT NULL DEFAULT 0;

@@ -6,8 +6,8 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import UserAvatar from "@/components/ui/UserAvatar";
-import Image from "@/components/ui/SiteImage";
 import { ImageDropZone } from "@/components/ui/ImageDropZone";
+import GraduationCapSticker from "@/components/members/GraduationCapSticker";
 import GradeYearPicker from "@/components/profile/GradeYearPicker";
 import { completeOnboarding } from "@/app/onboarding/actions";
 import { getCroppedImg, readFileAsDataURL } from "@/lib/utils/imageCrop";
@@ -31,6 +31,8 @@ interface OnboardingWizardProps {
     displayName: string;
     grade: number | null;
     graduated: boolean;
+    capOffsetX?: number | null;
+    capOffsetY?: number | null;
     skills: string[];
     bio: string | null;
   } | null;
@@ -387,18 +389,11 @@ export default function OnboardingWizard({
             <div className={`relative w-14 h-14 mx-auto ${graduated ? "mt-2" : ""}`}>
               <UserAvatar src={avatarUrl} name={displayName} size={56} className="mx-auto" />
               {graduated && (
-                <span
-                  className="pointer-events-none absolute left-1/2 -translate-x-1/2 -top-[24px] z-10 block w-20 h-[59px] drop-shadow-md"
-                  aria-hidden
-                >
-                  <Image
-                    src="/images/graduation-cap.png"
-                    alt=""
-                    width={80}
-                    height={59}
-                    className="w-full h-full object-contain select-none"
-                  />
-                </span>
+                <GraduationCapSticker
+                  offsetX={member?.capOffsetX}
+                  offsetY={member?.capOffsetY}
+                  topClassName="-top-[24px]"
+                />
               )}
             </div>
             <div className="mt-2.5 text-base font-semibold text-brand-text-heading truncate">

@@ -37,6 +37,8 @@ export default async function OnboardingPage() {
         displayName: true,
         grade: true,
         graduated: true,
+        capOffsetX: true,
+        capOffsetY: true,
         skills: true,
         bio: true,
       },

@@ -32,6 +32,8 @@ export async function saveProfile(formData: FormData) {
     wechat: z.string().max(50).optional().or(z.literal("")),
     qq: z.string().max(30).optional().or(z.literal("")),
     graduated: z.boolean().optional(),
+    capOffsetX: z.number().int().min(-40).max(40).optional(),
+    capOffsetY: z.number().int().min(-40).max(40).optional(),
     realName: z.string().max(50).optional().or(z.literal("")),
     joinYear: z.coerce.number().int().min(2000).max(2100).optional(),
     college: z.string().max(100).optional().or(z.literal("")),
@@ -54,6 +56,8 @@ export async function saveProfile(formData: FormData) {
     wechat: (formData.get("wechat") as string) || "",
     qq: (formData.get("qq") as string) || "",
     graduated: formData.get("graduated") === "true",
+    capOffsetX: formData.get("capOffsetX") ? Number(formData.get("capOffsetX")) : undefined,
+    capOffsetY: formData.get("capOffsetY") ? Number(formData.get("capOffsetY")) : undefined,
     realName: (formData.get("realName") as string) || undefined,
     joinYear: formData.get("joinYear") ? Number(formData.get("joinYear")) : undefined,
     college: (formData.get("college") as string) || undefined,
@@ -69,7 +73,7 @@ export async function saveProfile(formData: FormData) {
     return { error: result.error.errors[0].message };
   }
 
-  const { name, bio, memberBio, grade, skills, socialLinks: socialLinksJson, location, phone, wechat, qq, graduated, realName, joinYear, college, major, workLocation, workPosition } = result.data;
+  const { name, bio, memberBio, grade, skills, socialLinks: socialLinksJson, location, phone, wechat, qq, graduated, capOffsetX, capOffsetY, realName, joinYear, college, major, workLocation, workPosition } = result.data;
 
   // 解析链接 JSON
   let socialLinks: { label: string; url: string }[] = [];
@@ -125,6 +129,8 @@ export async function saveProfile(formData: FormData) {
         ...(wechat !== undefined && { wechat: wechat || null }),
         ...(qq !== undefined && { qq: qq || null }),
         ...(graduated !== undefined && { graduated }),
+        ...(capOffsetX !== undefined && { capOffsetX }),
+        ...(capOffsetY !== undefined && { capOffsetY }),
         ...(realName !== undefined && { realName: realName || null }),
         ...(joinYear !== undefined && { joinYear }),
         ...(college !== undefined && { college: college || null }),

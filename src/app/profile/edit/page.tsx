@@ -56,6 +56,8 @@ async function EditProfileContent() {
         wechat: true,
         qq: true,
         graduated: true,
+        capOffsetX: true,
+        capOffsetY: true,
         realName: true,
         joinYear: true,
         college: true,

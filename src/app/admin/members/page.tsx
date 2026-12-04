@@ -11,6 +11,7 @@ import DeleteMemberButton from "@/components/admin/DeleteMemberButton";
 import EditableSelect from "@/components/admin/EditableSelect";
 import EditableNumber from "@/components/admin/EditableNumber";
 import GraduateCheckButton from "@/components/admin/GraduateCheckButton";
+import CapPositionAdjustButton from "@/components/admin/CapPositionAdjustButton";
 
 export const metadata: Metadata = { title: "成员管理 - 管理后台" };
 export const dynamic = "force-dynamic";
@@ -43,7 +44,7 @@ export default async function AdminMembersPage({ searchParams }: PageProps) {
     cachedQuery(`admin:members:page${page}`, () =>
       prisma.clubMember.findMany({
         orderBy: [{ joinYear: "desc" }, { createdAt: "desc" }],
-        include: { user: { select: { id: true, name: true, email: true, role: true } } },
+        include: { user: { select: { id: true, name: true, email: true, role: true, image: true } } },
         skip,
         take: pageSize,
       })
@@ -141,6 +142,15 @@ export default async function AdminMembersPage({ searchParams }: PageProps) {
                   <td className="p-3 text-right">
                     <div className="flex justify-end gap-2">
                       <Link href={`/members/${m.id}`} target="_blank" className="text-xs hover:underline cursor-pointer text-brand-blue">查看</Link>
+                      {m.graduated && (
+                        <CapPositionAdjustButton
+                          memberId={m.id}
+                          displayName={m.displayName}
+                          avatarSrc={m.user?.image || m.avatar || null}
+                          initialX={m.capOffsetX}
+                          initialY={m.capOffsetY}
+                        />
+                      )}
                       <DeleteMemberButton memberId={m.id} />
                     </div>
                   </td>

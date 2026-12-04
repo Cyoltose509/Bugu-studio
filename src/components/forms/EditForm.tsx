@@ -14,6 +14,7 @@ import {useLang} from "@/lib/i18n/LangProvider";
 import type {DictKey} from "@/lib/i18n/dict";
 import PlusIcon from "@/components/ui/PlusIcon";
 import GradeYearPicker from "@/components/profile/GradeYearPicker";
+import CapPositionEditor, { type CapPosition } from "@/components/profile/CapPositionEditor";
 
 const Cropper = dynamic(() => import("react-easy-crop"), { ssr: false }) as any;
 
@@ -31,6 +32,8 @@ type MemberSnippet = {
     socialLinks: { id: string; label: string; url: string; sortOrder: number }[];
     workExperiences: { id: string; type: string; company: string; position: string; startDate: Date; endDate: Date | null; sortOrder: number }[];
     graduated: boolean;
+    capOffsetX?: number | null;
+    capOffsetY?: number | null;
     realName: string | null;
     joinYear: number | null;
     college: string | null;
@@ -135,6 +138,10 @@ export default function EditForm({
     const [wechatValue, setWechatValue] = useState(member?.wechat ?? "");
     const [qqValue, setQqValue] = useState(member?.qq ?? "");
     const [graduatedVal, setGraduatedVal] = useState(member?.graduated ?? false);
+    const [capPosition, setCapPosition] = useState<CapPosition>({
+        x: member?.capOffsetX ?? 0,
+        y: member?.capOffsetY ?? 0,
+    });
     const [realNameVal, setRealNameVal] = useState(member?.realName ?? "");
     const [joinYearVal, setJoinYearVal] = useState(member?.joinYear ?? null);
     const [collegeVal, setCollegeVal] = useState(member?.college ?? "");
@@ -171,6 +178,7 @@ export default function EditForm({
         (member && qqValue !== (member.qq ?? "")) ||
         (member && gradeValue !== (member.grade ?? null)) ||
         (member && graduatedVal !== (member.graduated ?? false)) ||
+        (member && (capPosition.x !== (member.capOffsetX ?? 0) || capPosition.y !== (member.capOffsetY ?? 0))) ||
         (member && realNameVal !== (member.realName ?? "")) ||
         (member && joinYearVal !== (member.joinYear ?? null)) ||
         (member && collegeVal !== (member.college ?? "")) ||
@@ -353,6 +361,8 @@ export default function EditForm({
                     fd.set("socialLinks", JSON.stringify(socialLinks));
                     fd.set("grade", gradeValue != null ? String(gradeValue) : "");
                     fd.set("graduated", graduatedVal.toString());
+                    fd.set("capOffsetX", String(capPosition.x));
+                    fd.set("capOffsetY", String(capPosition.y));
                     fd.set("realName", realNameVal);
                     fd.set("joinYear", joinYearVal != null ? String(joinYearVal) : "");
                     fd.set("college", collegeVal);
@@ -605,6 +615,18 @@ export default function EditForm({
                                 />
                             </div>
                         </div>
+
+                        {/* 毕业帽贴纸位置：本人可在成员墙默认位置基础上微调 */}
+                        {graduatedVal && (
+                            <div className="mt-4">
+                                <CapPositionEditor
+                                    avatarSrc={avatarPreview}
+                                    displayName={nameValue}
+                                    value={capPosition}
+                                    onConfirm={(v) => setCapPosition(v)}
+                                />
+                            </div>
+                        )}
 
                         {/* 真名、学院/工作所在地、专业/岗位 — 三列（仿手机号/微信/QQ） */}
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

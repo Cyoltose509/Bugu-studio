@@ -52,6 +52,7 @@ async function MembersData() {
             select: {
                 id: true, displayName: true, avatar: true, grade: true,
                 joinYear: true, graduated: true, position: true,
+                capOffsetX: true, capOffsetY: true,
                 userId: true, skills: true,
                 user: {select: {image: true}},
                 _count: {select: {projectMembers: {where: {project: {status: "PUBLISHED"}}}}},

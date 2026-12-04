@@ -56,6 +56,8 @@ export async function GET(request: NextRequest) {
             orderBy: { sortOrder: "asc" },
           },
           graduated: true,
+          capOffsetX: true,
+          capOffsetY: true,
           _count: { select: { projectMembers: true } },
         },
       }),
