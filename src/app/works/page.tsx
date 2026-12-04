@@ -24,6 +24,7 @@ import type { Lang } from "@/lib/i18n/config";
 import { typeLabel, TYPE_OPTIONS, buildUrl } from "@/lib/works/filters";
 import { normalizeWorksParams, parseProjectTypes, isProjectType } from "@/lib/works/query-params";
 import { tagDisplayName, DEFAULT_TAG_GROUP_ORDER } from "@/lib/tags/tag-names";
+import { isEnvTagSlug } from "@/lib/tags/env-tags";
 import {
     isMockDataEnabled,
     mockListProjects,
@@ -161,7 +162,12 @@ async function WorksSidebarData({ params, lang }: { params: Record<string, any>;
             group,
             tags: sortTagsEngineFirst(
                 (tagGroups[group] || []).filter(
-                    (tag: any) => tag._count.projects > 0 || isEventPresetSlug(tag.slug),
+                    (tag: any) =>
+                        tag._count.projects > 0 ||
+                        isEventPresetSlug(tag.slug) ||
+                        // 环境三项常驻：一件 macOS 都没有时也不能少这一格，
+                        // 否则看起来像这个环境不受支持
+                        isEnvTagSlug(tag.slug),
                 ),
             ).map((tag: any) => ({
                 slug: tag.slug,

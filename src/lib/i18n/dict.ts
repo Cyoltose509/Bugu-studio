@@ -320,7 +320,6 @@ export const dict = {
   // 作品状态（年报 / 作品卡上的类型标签）
   "work.status.IN_DEVELOPMENT": { cn: "开发中", en: "In Development" },
   "work.status.TRIAL_DEMO": { cn: "提供试玩", en: "Playable Demo" },
-  "work.status.MINI_GAME": { cn: "小游戏", en: "Mini Game" },
   "work.status.OFFICIAL_RELEASE": { cn: "正式上架", en: "Official Release" },
 
   // 历史年报（模板化内容）
@@ -1408,7 +1407,6 @@ export const dict = {
   "history.lead.worksSummary": { cn: "全年共产出 {n} 件作品（{parts}）。", en: "A total of {n} works were produced this year ({parts})." },
   "history.lead.worksPartOfficial": { cn: "{n} 款正式上架", en: "{n} official releases" },
   "history.lead.worksPartTrial": { cn: "{n} 款提供试玩", en: "{n} playable demos" },
-  "history.lead.worksPartMini": { cn: "{n} 款小游戏", en: "{n} mini games" },
   "history.lead.worksPartDev": { cn: "{n} 款开发中", en: "{n} in development" },
   "history.lead.activitiesSummary": { cn: "全年举办活动 {n} 场（{parts}）。", en: "{n} activities were held this year ({parts})." },
   "history.lead.activityPart": { cn: "{label} {n} 场", en: "{n} {label}" },

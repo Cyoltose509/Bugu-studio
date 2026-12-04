@@ -1,7 +1,7 @@
 import Link from "next/link";
 import SafeImage from "@/components/ui/SafeImage";
-import { TagChip } from "@/components/tags/TagChip";
 import VideoGame from "@/components/icons/fluent/video-game";
+import { TagChip } from "@/components/tags/TagChip";
 import { toPlainCardText } from "@/lib/rich-content";
 import { sortProjectTagsEngineFirst } from "@/lib/tags/engine-tags";
 import { t } from "@/lib/i18n/dict";
@@ -19,7 +19,6 @@ import type { DictKey } from "@/lib/i18n/dict";
 const TYPE_LABELS: Record<string, DictKey> = {
   IN_DEVELOPMENT: "work.status.IN_DEVELOPMENT",
   TRIAL_DEMO: "work.status.TRIAL_DEMO",
-  MINI_GAME: "work.status.MINI_GAME",
   OFFICIAL_RELEASE: "work.status.OFFICIAL_RELEASE",
 };
 

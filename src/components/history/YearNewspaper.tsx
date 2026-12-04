@@ -99,7 +99,6 @@ interface Props {
 const TYPE_DESC: Record<string, { cn: string; en: string }> = {
     IN_DEVELOPMENT: { cn: "开发中", en: "In Development" },
     TRIAL_DEMO: { cn: "提供试玩", en: "Playable Demo" },
-    MINI_GAME: { cn: "小游戏", en: "Mini Game" },
     OFFICIAL_RELEASE: { cn: "正式上架", en: "Official Release" },
 };
 const ACT_LABELS: Record<string, { cn: string; en: string }> = {
@@ -114,14 +113,14 @@ const ACT_ORDER = ["COMPETITION", "COURSE", "ENGINE_COURSE", "GENERAL", "MEETING
 // ─── 年度最佳作品选择 ─────────────────────────────────
 function pickFeaturedWork(projects: Project[]): Project | null {
     if (projects.length === 0) return null;
-    // 权重：正式上架 x1.0, 提供试玩 x0.8, 小游戏 x0.6, 开发中 x0.4
+    // 权重：正式上架 x1.0 / 提供试玩 x0.8 / 开发中 x0.4
     // 奖项加权：整体权重 × (1 + 奖项数)
-    // AI 创作惩罚：若涉及 AI 创作（AI_ART / AI_MUSIC，非 AI 生成式内容），权重 × 0.5
+    // 古法手搓系数：不含 AI 美术与 AI 音乐的作品 ×1.2。只奖励不用 AI 的，不惩罚用 AI 的；
+    //   AI_GENERATED 指「AI 生成式内容」，与美术/音乐辅助无关，不计入判断。
     const getWeight = (type: string) => {
         switch (type) {
             case "OFFICIAL_RELEASE": return 1.0;
             case "TRIAL_DEMO": return 0.8;
-            case "MINI_GAME": return 0.6;
             case "IN_DEVELOPMENT": return 0.4;
             default: return 1.0;
         }
@@ -129,15 +128,17 @@ function pickFeaturedWork(projects: Project[]): Project | null {
     const scored = projects.map(p => {
         const likes = p._count?.likes ?? 0;
         const awardCount = (p.awards || []).length;
-        const hasAiCreation = (p.aiUsages || []).some((u: string) => u !== "AI_GENERATED");
-        const aiPenalty = hasAiCreation ? 0.5 : 1.0;
-        const score = getWeight(p.type) * (likes || 0) * (1 + awardCount) * aiPenalty;
+        const usesAiArtOrMusic = (p.aiUsages || []).some(
+            (u: string) => u === "AI_ART" || u === "AI_MUSIC",
+        );
+        const handmadeFactor = usesAiArtOrMusic ? 1.0 : 1.2;
+        const score = getWeight(p.type) * (likes || 0) * (1 + awardCount) * handmadeFactor;
         return {p, score};
     });
     scored.sort((a, b) => b.score - a.score);
-    // 如果所有作品得分相同（都是0），优先正式上架 > 提供试玩 > 小游戏 > 开发中
+    // 如果所有作品得分相同（都是0），优先正式上架 > 提供试玩 > 开发中
     if (scored.every(s => s.score === scored[0].score)) {
-        const order: Record<string, number> = { OFFICIAL_RELEASE: 1, TRIAL_DEMO: 2, MINI_GAME: 3, IN_DEVELOPMENT: 4 };
+        const order: Record<string, number> = { OFFICIAL_RELEASE: 1, TRIAL_DEMO: 2, IN_DEVELOPMENT: 3 };
         scored.sort((a, b) => (order[a.p.type] || 5) - (order[b.p.type] || 5));
     }
     return scored[0].p;
@@ -164,12 +165,10 @@ function generateLead(lang: Lang, year: number, members: Member[], projects: Pro
     if (projects.length > 0) {
         const officialCount = projects.filter(p => p.type === "OFFICIAL_RELEASE").length;
         const trialCount = projects.filter(p => p.type === "TRIAL_DEMO").length;
-        const miniCount = projects.filter(p => p.type === "MINI_GAME").length;
         const devCount = projects.filter(p => p.type === "IN_DEVELOPMENT").length;
         const parts: string[] = [];
         if (officialCount > 0) parts.push(t(lang, "history.lead.worksPartOfficial", { n: officialCount }));
         if (trialCount > 0) parts.push(t(lang, "history.lead.worksPartTrial", { n: trialCount }));
-        if (miniCount > 0) parts.push(t(lang, "history.lead.worksPartMini", { n: miniCount }));
         if (devCount > 0) parts.push(t(lang, "history.lead.worksPartDev", { n: devCount }));
         lines.push(t(lang, "history.lead.worksSummary", { n: projects.length, parts: parts.join(sep) }));
     }

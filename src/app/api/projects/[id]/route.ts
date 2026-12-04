@@ -202,7 +202,7 @@ export async function PATCH(request: NextRequest, {params}: RouteParams) {
         && project.submitterId === session.user.id
         && !isAdmin(session.user.role as any); // 管理员编辑时不触发
 
-    const {tagIds, memberRoles, links, customTags, images, ...projectData} = parsed.data;
+    const {tagIds, memberRoles, links, customTags, images, shelved, shelvedReason, ...projectData} = parsed.data;
 
     // 解析 userId → memberId（如果是社团成员则关联 memberId，否则保留 userId）
     if (parsed.data.memberRoles) {
@@ -250,6 +250,12 @@ export async function PATCH(request: NextRequest, {params}: RouteParams) {
         where: {id},
         data: {
             ...projectData,
+            // 已鸽 → 打上时间戳（已有则保留原值）；取消勾选 = 重启，清空标记并顶回最新更新流
+            ...(shelved !== undefined && {
+                shelvedAt: shelved ? (project.shelvedAt ?? new Date()) : null,
+                shelvedReason: shelved ? (shelvedReason ?? project.shelvedReason ?? null) : null,
+                ...(shelved ? {} : {bumpAt: new Date()}),
+            }),
             ...((isResubmit || isReEdit) && {status: ProjectStatus.PENDING}),
             ...(finalTagIds !== undefined && {
                 tags: {

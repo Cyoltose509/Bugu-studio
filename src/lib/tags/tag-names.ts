@@ -8,6 +8,7 @@
  * 两张表都没收录的（新出现的自建标签）回退原名，不强行翻译。
  */
 import type { Lang } from "@/lib/i18n/config";
+import { ENV_TAG_NAMES, isEnvTagSlug } from "./env-tags";
 
 export const TAG_EN_NAMES: Record<string, string> = {
   // 引擎（原名已是英文，列出仅为统一来源）
@@ -83,6 +84,7 @@ export const TAG_EN_BY_NAME: Record<string, string> = {
 };
 
 export const TAG_GROUP_EN: Record<string, string> = {
+  环境: "Environment",
   引擎: "Engine",
   大类: "Genre",
   要素: "Element",
@@ -93,6 +95,7 @@ export const TAG_GROUP_EN: Record<string, string> = {
 };
 
 export const DEFAULT_TAG_GROUP_ORDER = [
+  "环境",
   "引擎",
   "大类",
   "要素",
@@ -102,6 +105,9 @@ export const DEFAULT_TAG_GROUP_ORDER = [
 ] as const;
 
 export function tagDisplayName(slug: string, name: string, lang: Lang): string {
+  // 环境标签名两种语言一致（Win / macOS / Web），也借这里把库里的旧名统一掉：
+  // Window tag 原名 "Windows"，显示成 "Win" 省一位，侧栏一行才排得下三个。
+  if (isEnvTagSlug(slug)) return ENV_TAG_NAMES[slug];
   if (lang === "en") return TAG_EN_NAMES[slug] ?? TAG_EN_BY_NAME[name] ?? name;
   return name;
 }

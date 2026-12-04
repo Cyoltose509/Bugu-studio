@@ -22,7 +22,9 @@ import PartyPopper from "@/components/icons/fluent/party-popper";
 import FramedPicture from "@/components/icons/fluent/framed-picture";
 import Label from "@/components/icons/fluent/label";
 import ProjectLinksEditor from "@/components/projects/ProjectLinksEditor";
+import ProjectStageStepper from "@/components/projects/ProjectStageStepper";
 import { ImageDropZone } from "@/components/ui/ImageDropZone";
+import CoverCropModal from "@/components/ui/CoverCropModal";
 import {
   uploadImage,
   ACCEPT_ATTR,
@@ -35,12 +37,7 @@ import { tagDisplayName, tagGroupDisplayName, DEFAULT_TAG_GROUP_ORDER } from "@/
 import { chipToneVars } from "@/lib/tags/chip-tone";
 
 // ── 作品类型 ──
-const PROJECT_TYPES = ["IN_DEVELOPMENT", "TRIAL_DEMO", "OFFICIAL_RELEASE"] as const;
-const PROJECT_TYPE_LABELS: Record<(typeof PROJECT_TYPES)[number], DictKey> = {
-  IN_DEVELOPMENT: "work.status.IN_DEVELOPMENT",
-  TRIAL_DEMO: "work.status.TRIAL_DEMO",
-  OFFICIAL_RELEASE: "work.status.OFFICIAL_RELEASE",
-};
+// 三档阶梯由 ProjectStageStepper 渲染（时间轴进度条样式），可任意跳档。
 
 const ROLE_PRESETS: [string, DictKey][] = [
   ["程序", "form.role.program"],
@@ -97,6 +94,9 @@ export interface ProjectFormData {
   awards?: string[];
   aiUsages?: string[];
   platforms?: string[];
+  /** 提交时：true 表示标记为已鸽；false 表示重启（清空停更标记） */
+  shelved?: boolean;
+  shelvedReason?: string;
 }
 
 export interface InitialData {
@@ -114,6 +114,9 @@ export interface InitialData {
   awards?: string[];
   aiUsages?: string[];
   platforms?: string[];
+  /** 有值即已鸽（叠加态，与 type 独立） */
+  shelvedAt?: string | Date | null;
+  shelvedReason?: string | null;
 }
 
 export interface ProjectFormProps {
@@ -150,6 +153,11 @@ export default function ProjectForm({ mode, tags, initialData, projectStatus, on
   const [awardInput, setAwardInput] = useState("");
   const [selectedAiUsages, setSelectedAiUsages] = useState<string[]>(initialData?.aiUsages ?? []);
   const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>(initialData?.platforms ?? []);
+  const [selectedType, setSelectedType] = useState<string>(initialData?.type || "IN_DEVELOPMENT");
+  const [shelved, setShelved] = useState<boolean>(!!initialData?.shelvedAt);
+  const [shelvedReason, setShelvedReason] = useState<string>(initialData?.shelvedReason ?? "");
+  /** 进来时就是已鸽：取消勾选意味着「重启」，需要额外提示 */
+  const wasShelved = !!initialData?.shelvedAt;
 
   // ── 截图 ──
   const [screenshots, setScreenshots] = useState<ProjectImage[]>(initialData?.images ?? []);
@@ -165,6 +173,8 @@ export default function ProjectForm({ mode, tags, initialData, projectStatus, on
   const [coverError, setCoverError] = useState("");
   const [coverNote, setCoverNote] = useState("");
   const coverFileRef = useRef<HTMLInputElement>(null);
+  /** 打开裁剪弹窗时的源图（已上传的封面原图，或刚选中的本地预览） */
+  const [coverCropSrc, setCoverCropSrc] = useState<string | null>(null);
 
   // ── 成员搜索 ──
   const [memberQuery, setMemberQuery] = useState("");
@@ -351,6 +361,38 @@ export default function ProjectForm({ mode, tags, initialData, projectStatus, on
     }
   }
 
+  /**
+   * 右下角裁剪入口。源图优先用刚选中的本地 blob（未压缩、分辨率最高），
+   * 编辑既有作品时没有 blob，就用已上传的封面 URL（R2 已开 ACAO *，canvas 可跨域读）。
+   */
+  function openCoverCrop() {
+    const source = coverPreview?.startsWith("blob:") ? coverPreview : (coverUrl || coverPreview);
+    if (source) setCoverCropSrc(source);
+  }
+
+  /** 裁剪结果作为新封面重新上传；旧的 blob 预览 URL 顺手释放 */
+  async function applyCoverCrop(blob: Blob) {
+    setCoverUploading(true);
+    setCoverError("");
+    try {
+      const file = new File([blob], "cover-crop.jpg", { type: "image/jpeg" });
+      const result = await uploadImage(file, {
+        endpoint: "/api/upload/cover",
+        type: "cover",
+        lang,
+      });
+      if (coverPreview?.startsWith("blob:")) URL.revokeObjectURL(coverPreview);
+      setCoverUrl(result.url);
+      setCoverPreview(result.url);
+      setCoverNote(compressionNote(result, lang));
+      setCoverCropSrc(null);
+    } catch (err: any) {
+      setCoverError(err.message || t("form.uploadFailed"));
+    } finally {
+      setCoverUploading(false);
+    }
+  }
+
   // ── 截图 ──
   async function handleScreenshotFile(file: File | undefined) {
     if (!file) return;
@@ -447,6 +489,8 @@ export default function ProjectForm({ mode, tags, initialData, projectStatus, on
       awards: awards.filter(Boolean),
       aiUsages: selectedAiUsages,
       platforms: selectedPlatforms,
+      shelved,
+      shelvedReason: shelved ? shelvedReason.trim() || undefined : undefined,
       images: screenshots.length > 0 ? screenshots : undefined,
     };
 
@@ -586,16 +630,44 @@ export default function ProjectForm({ mode, tags, initialData, projectStatus, on
             placeholder={t("form.descPlaceholder")} rows={4} required minLength={10} maxLength={10000}
             className={inputClass} />
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label className={labelClass}>{t("form.workType")} <span className="text-[var(--ui-text-red)]">*</span></label>
-            <select name="type" required defaultValue={initialData?.type} className={inputClass}>
-              <option value="">{t("form.selectType")}</option>
-              {PROJECT_TYPES.map((v) => (
-                <option key={v} value={v}>{t(PROJECT_TYPE_LABELS[v])}</option>
-              ))}
-            </select>
+        <div>
+          <label className={labelClass}>{t("form.workType")} <span className="text-[var(--ui-text-red)]">*</span></label>
+          <div className="rounded-xl border border-brand-border-subtle bg-card px-5 pt-4 pb-3">
+            <ProjectStageStepper value={selectedType} onChange={setSelectedType} shelved={shelved} />
+            {/* 阶梯是隐藏字段提交的：进度条本身不是表单控件 */}
+            <input type="hidden" name="type" value={selectedType} />
+
+            <div className="mt-3 border-t border-brand-border-subtle pt-3">
+              <label className="flex w-fit cursor-pointer items-center gap-2 text-xs text-brand-text-secondary">
+                <input
+                  type="checkbox"
+                  checked={shelved}
+                  onChange={(e) => setShelved(e.target.checked)}
+                  className="accent-brand-blue"
+                />
+                标记为已鸽
+              </label>
+
+              {shelved && (
+                <input
+                  type="text"
+                  maxLength={200}
+                  value={shelvedReason}
+                  onChange={(e) => setShelvedReason(e.target.value)}
+                  placeholder="停更原因（选填，会显示在作品页）"
+                  className="mt-2 w-full rounded-lg border px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-brand-blue focus:border-transparent border-brand-border-subtle text-brand-text-heading"
+                />
+              )}
+
+              {!shelved && wasShelved && (
+                <p className="mt-2 text-[11px] leading-relaxed text-brand-text-muted">
+                  保存后将重启这个项目：停更标记被清除，作品会重新出现在首页的最新更新里。
+                </p>
+              )}
+            </div>
           </div>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className={labelClass}>{t("form.devYear")} <span className="text-[var(--ui-text-red)]">*</span></label>
             <input name="developYear" type="number" required min={2000} max={new Date().getFullYear() + 1}
@@ -707,11 +779,27 @@ export default function ProjectForm({ mode, tags, initialData, projectStatus, on
           className="rounded-xl p-1"
         >
         <div className="flex items-start gap-4">
-          <div className="shrink-0">
+          <div className="group relative shrink-0">
             {coverPreview ? (
-              <img src={coverPreview} alt={t("form.coverPreviewAlt")} className="w-40 h-24 object-cover rounded-lg border border-brand-border-subtle" />
+              <>
+                <img src={coverPreview} alt={t("form.coverPreviewAlt")} className="aspect-video w-48 rounded-lg border border-brand-border-subtle object-cover" />
+                {/* 单图标裁剪入口：hover 或键盘聚焦时才浮出，不占预览画面 */}
+                <button
+                  type="button"
+                  onClick={openCoverCrop}
+                  disabled={coverUploading}
+                  title={t("form.cropCover")}
+                  aria-label={t("form.cropCover")}
+                  className="absolute bottom-1.5 right-1.5 flex h-7 w-7 items-center justify-center rounded-md bg-card/95 text-brand-navy opacity-0 shadow-sm ring-1 ring-black/5 transition-opacity hover:bg-card focus-visible:opacity-100 group-hover:opacity-100 disabled:pointer-events-none disabled:opacity-0"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M6 2v14a2 2 0 0 0 2 2h14" />
+                    <path d="M18 22V8a2 2 0 0 0-2-2H2" />
+                  </svg>
+                </button>
+              </>
             ) : (
-              <div className="w-40 h-24 flex items-center justify-center rounded-lg border border-dashed border-brand-border-subtle bg-brand-surface-page">
+              <div className="flex aspect-video w-48 items-center justify-center rounded-lg border border-dashed border-brand-border-subtle bg-brand-surface-page">
                 <span className="text-xs text-brand-text-muted">{t("form.noCover")}</span>
               </div>
             )}
@@ -728,6 +816,13 @@ export default function ProjectForm({ mode, tags, initialData, projectStatus, on
           </div>
         </div>
         </ImageDropZone>
+        {coverCropSrc && (
+          <CoverCropModal
+            src={coverCropSrc}
+            onCancel={() => setCoverCropSrc(null)}
+            onDone={applyCoverCrop}
+          />
+        )}
       </section>
 
       {/* ═══════════════ 作品截图 ═══════════════ */}

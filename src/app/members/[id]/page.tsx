@@ -122,7 +122,7 @@ async function MemberDetailContent({ params }: { params: Promise<{ id: string }>
           select: {
             id: true, slug: true, title: true, subtitle: true,
             description: true, type: true, coverImage: true, developYear: true,
-            awards: true, aiUsages: true,
+            awards: true, aiUsages: true, shelvedAt: true,
             tags: {include: {tag: true}},
             images: {
               orderBy: { sortOrder: "asc" },

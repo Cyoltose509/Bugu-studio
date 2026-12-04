@@ -40,6 +40,7 @@ import { t } from "@/lib/i18n/dict";
 import type { DictKey } from "@/lib/i18n/dict";
 import type { Lang } from "@/lib/i18n/config";
 import { workDisplayNames } from "@/lib/i18n/work-title";
+import ShelvedPigeon from "@/components/projects/ShelvedPigeon";
 import {
   isMockDataEnabled,
   mockAdjacentProjects,
@@ -447,7 +448,13 @@ async function WorkDetailContent({ params, searchParams }: PageProps) {
           <div className="rounded-xl p-5 border bg-brand-surface-page border-brand-border-subtle">
             <h3 className="font-semibold mb-3 text-brand-navy">{t(lang, "works.detail.projectInfo")}</h3>
             <dl className="space-y-2.5 text-sm">
-              <InfoRow lang={lang} label={t(lang, "works.filter.type")} value={project.type} />
+              <InfoRow lang={lang} label={t(lang, "works.filter.type")} value={project.type} shelved={!!project.shelvedAt} />
+              {project.shelvedAt && project.shelvedReason && (
+                <div className="flex justify-between gap-6">
+                  <dt className="shrink-0 text-brand-text-secondary">{t(lang, "works.detail.shelvedReason")}</dt>
+                  <dd className="text-right text-brand-text-heading">{project.shelvedReason}</dd>
+                </div>
+              )}
               <InfoRow lang={lang} label={t(lang, "works.detail.devYear")} value={String(project.developYear)} />
               {project.techStack.length > 0 && (
                 <div>
@@ -554,11 +561,25 @@ async function WorkDetailContent({ params, searchParams }: PageProps) {
   );
 }
 
-function InfoRow({ lang, label, value }: { lang: Lang; label: string; value: string }) {
+function InfoRow({
+  lang,
+  label,
+  value,
+  shelved = false,
+}: {
+  lang: Lang;
+  label: string;
+  value: string;
+  /** 仅阶段这一行会传：已鸽时在文字后跟一只鸽子 */
+  shelved?: boolean;
+}) {
   return (
     <div className="flex justify-between">
       <dt className="text-brand-text-secondary">{label}</dt>
-      <dd className="text-brand-text-heading">{TYPE_LABEL_KEYS[value] ? t(lang, TYPE_LABEL_KEYS[value]) : value}</dd>
+      <dd className="flex items-center gap-1.5 text-brand-text-heading">
+        {TYPE_LABEL_KEYS[value] ? t(lang, TYPE_LABEL_KEYS[value]) : value}
+        {shelved && <ShelvedPigeon size={17} />}
+      </dd>
     </div>
   );
 }

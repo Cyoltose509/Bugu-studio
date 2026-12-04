@@ -79,6 +79,12 @@ export const onRequestError: Instrumentation.onRequestError = async (err, reques
     // 2) 递归保护：错误上报接口自身失败 / Next 内部资源，不再落库
     if (path.startsWith("/api/errors/report") || path.startsWith("/_next/")) return;
 
+    // 3) 本地开发来源不落库。dev server 连的也是这份生产库，热更新、DB 断连、
+    //    SSR 重渲染之类只在本地出现的错会直接写进线上错误列表。
+    //    前端上报通道早有这条规则（report-filter），服务端这条以前漏了。
+    const host = getHeader(request, "host") ?? getHeader(request, "x-forwarded-host");
+    if (await isNonProductionHost(host)) return;
+
     const message = err instanceof Error ? err.message : String(err);
     const stack = buildRequestErrorStack(err, context, digest);
 
@@ -133,6 +139,23 @@ export const onRequestError: Instrumentation.onRequestError = async (err, reques
 function getUserAgent(request: RequestErrorInfo): string | null {
   const raw = request?.headers?.["user-agent"];
   return Array.isArray(raw) ? raw.join(", ") : raw ?? null;
+}
+
+/** 读取单个请求头（可能是 string 或 string[]） */
+function getHeader(request: RequestErrorInfo, name: string): string | null {
+  const raw = request?.headers?.[name];
+  if (Array.isArray(raw)) return raw[0] ?? null;
+  return raw ?? null;
+}
+
+/**
+ * 请求是否来自非生产环境（localhost / 127.0.0.1 / 私有网段 / *.local）。
+ * 判定规则与前端上报过滤器共用一份，避免两处口径漂移。
+ * 动态 import：instrumentation 顶层不宜静态引入应用模块（Edge 产物要能整支丢弃）。
+ */
+async function isNonProductionHost(hostHeader: string | null): Promise<boolean> {
+  const { hostnameFromHostHeader, isNonProductionHostname } = await import("@/lib/errors/report-filter");
+  return isNonProductionHostname(hostnameFromHostHeader(hostHeader));
 }
 
 /** Next 内部控制流 digest（重定向 / 404 / HTTP 错误回退），均非真实错误 */

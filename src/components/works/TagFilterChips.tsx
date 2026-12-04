@@ -11,6 +11,7 @@ import type { CSSProperties } from "react";
 import FilterNavLink from "./FilterNavLink";
 import EngineTagIcon from "@/components/tags/EngineTagIcon";
 import EventTagIcon from "@/components/tags/EventTagIcon";
+import EnvTagIcon from "@/components/tags/EnvTagIcon";
 import {
     getEngineChipClass,
     getEngineColor,
@@ -21,6 +22,7 @@ import {
     getEventColor,
     isEventTagSlug,
 } from "@/lib/tags/event-tags";
+import { isEnvTagSlug } from "@/lib/tags/env-tags";
 import { buildUrl } from "@/lib/works/filters";
 import { useLang } from "@/lib/i18n/LangProvider";
 import { tagDisplayName, tagGroupDisplayName } from "@/lib/tags/tag-names";
@@ -54,10 +56,20 @@ export default function TagFilterChips({
                         {tags.map((tag) => {
                             const engine = isEngineTagSlug(tag.slug);
                             const event = isEventTagSlug(tag.slug);
+                            const env = isEnvTagSlug(tag.slug);
                             const branded = engine || event;
                             const color = getEngineColor(tag.slug) || getEventColor(tag.slug) || tag.color || "#88C232";
                             const active = currentTag === tag.slug;
                             const displayName = tagDisplayName(tag.slug, tag.name, lang);
+                            const inner = (
+                                <>
+                                    {engine && <EngineTagIcon slug={tag.slug} />}
+                                    {event && <EventTagIcon slug={tag.slug} />}
+                                    {env && <EnvTagIcon slug={tag.slug} />}
+                                    {displayName}
+                                    {tag.count > 0 && <span className="opacity-70">({tag.count})</span>}
+                                </>
+                            );
                             return (
                                 <FilterNavLink
                                     key={tag.slug}
@@ -77,10 +89,7 @@ export default function TagFilterChips({
                                             : { ...chipToneVars(color), "--tw-ring-color": "var(--tag-ring)" } as CSSProperties
                                     }
                                 >
-                                    {engine && <EngineTagIcon slug={tag.slug} />}
-                                    {event && <EventTagIcon slug={tag.slug} />}
-                                    {displayName}
-                                    <span className="opacity-70">({tag.count})</span>
+                                    {inner}
                                 </FilterNavLink>
                             );
                         })}

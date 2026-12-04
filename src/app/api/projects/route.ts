@@ -80,6 +80,7 @@ export async function GET(request: NextRequest) {
           type: true,
           developYear: true,
           publishedAt: true,
+          shelvedAt: true,
           tags: {
             select: {
               tag: { select: { name: true, slug: true, color: true } },
@@ -142,7 +143,7 @@ export async function POST(request: NextRequest) {
     return apiError("数据验证失败", 422, parsed.error.flatten());
   }
 
-  const { tagIds, memberRoles, links, customTags, images: _, ...projectData } = parsed.data;
+  const { tagIds, memberRoles, links, customTags, images: _, shelved, shelvedReason, ...projectData } = parsed.data;
 
   // 生成唯一 slug
   let slug = generateSlug(projectData.title);
@@ -174,14 +175,20 @@ export async function POST(request: NextRequest) {
 
   // 与 POST /api/projects/submit 保持一致：管理员提交直接发布，成员提交才进审核队列
   const isAdminUser = session.user.role === "ADMIN";
+  const now = new Date();
+  const publishedAt = isAdminUser ? now : null;
   const project = await prisma.project.create({
     data: {
       ...projectData,
       slug,
       submitterId: session.user.id,
-      submittedAt: new Date(),
+      submittedAt: now,
       status: isAdminUser ? ProjectStatus.PUBLISHED : ProjectStatus.PENDING,
-      publishedAt: isAdminUser ? new Date() : null,
+      publishedAt,
+      // 已鸽的作品不进「最近更新」，用创建时间兜底即可
+      shelvedAt: shelved ? now : null,
+      shelvedReason: shelved ? (shelvedReason ?? null) : null,
+      bumpAt: publishedAt ?? now,
       tags: {
         create: tagIds.map((tagId) => ({ tagId })),
       },

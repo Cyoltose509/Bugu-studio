@@ -51,6 +51,21 @@ export function hostnameFromUrl(url: string | null | undefined): string | null {
 }
 
 /**
+ * 从 Host 请求头取 hostname。
+ * 服务端上报通道（instrumentation.onRequestError）拿不到完整页面 URL，只有 `host`，
+ * 而且它可能带端口、IPv6 带方括号，所以借 URL 解析统一剥掉。
+ * 解析失败返回 null（同样不因此过滤真实错误）。
+ */
+export function hostnameFromHostHeader(host: string | null | undefined): string | null {
+  if (!host) return null;
+  try {
+    return new URL(`http://${host.trim()}`).hostname;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * 是否跳过这条客户端错误上报。
  *
  * @param message 错误信息（取 Error.message 或浏览器给的字符串）

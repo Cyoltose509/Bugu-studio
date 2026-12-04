@@ -111,6 +111,9 @@ export const projectCreateSchema = z.object({
   awards: z.array(z.string().max(100)).default([]),
   aiUsages: z.array(z.string().max(50)).max(10).default([]),
   platforms: z.array(z.string().max(50)).max(10).default([]),
+  /** true = 标记为已鸽；false = 重启（清空停更标记） */
+  shelved: z.boolean().optional(),
+  shelvedReason: z.string().max(300).optional(),
 });
 
 export const projectUpdateSchema = projectCreateSchema.partial();

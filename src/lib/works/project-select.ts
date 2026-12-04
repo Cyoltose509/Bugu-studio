@@ -14,6 +14,7 @@ export const PROJECT_SELECT = {
     type: true,
     developYear: true,
     publishedAt: true,
+    shelvedAt: true,
     tags: { include: { tag: true } },
     awards: true,
     aiUsages: true,

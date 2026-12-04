@@ -4,6 +4,7 @@ import type { CSSProperties, MouseEvent } from "react";
 import Link from "next/link";
 import EngineTagIcon from "./EngineTagIcon";
 import EventTagIcon from "./EventTagIcon";
+import EnvTagIcon from "./EnvTagIcon";
 import {
   getEngineChipClass,
   getEngineColor,
@@ -14,6 +15,7 @@ import {
   getEventColor,
   isEventTagSlug,
 } from "@/lib/tags/event-tags";
+import { isEnvTagSlug } from "@/lib/tags/env-tags";
 import { useLang } from "@/lib/i18n/LangProvider";
 import { tagDisplayName } from "@/lib/tags/tag-names";
 import { chipToneVars } from "@/lib/tags/chip-tone";
@@ -60,6 +62,7 @@ function softClass(slug: string): string {
 function TagMark({ slug }: { slug: string }) {
   if (isEngineTagSlug(slug)) return <EngineTagIcon slug={slug} />;
   if (isEventTagSlug(slug)) return <EventTagIcon slug={slug} />;
+  if (isEnvTagSlug(slug)) return <EnvTagIcon slug={slug} />;
   return null;
 }
 

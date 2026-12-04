@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  hostnameFromHostHeader,
   hostnameFromUrl,
   isNonProductionHostname,
   shouldSkipClientReport,
@@ -32,6 +33,28 @@ describe("hostnameFromUrl", () => {
   it("非法 URL 返回 null（不因此过滤真实错误）", () => {
     expect(hostnameFromUrl("not-a-url")).toBeNull();
     expect(hostnameFromUrl(null)).toBeNull();
+  });
+});
+
+describe("hostnameFromHostHeader", () => {
+  it("剥掉端口与 IPv6 方括号", () => {
+    expect(hostnameFromHostHeader("localhost:3101")).toBe("localhost");
+    expect(hostnameFromHostHeader("127.0.0.1:3000")).toBe("127.0.0.1");
+    expect(hostnameFromHostHeader("[::1]:3101")).toBe("[::1]");
+    expect(hostnameFromHostHeader("www.bugoostudio.com")).toBe("www.bugoostudio.com");
+  });
+
+  it("空值 / 非法值返回 null（不因此过滤真实错误）", () => {
+    expect(hostnameFromHostHeader(null)).toBeNull();
+    expect(hostnameFromHostHeader("")).toBeNull();
+    expect(hostnameFromHostHeader("a b:c")).toBeNull();
+  });
+
+  it("服务端通道据此跳过本地来源", () => {
+    for (const host of ["localhost:3101", "127.0.0.1:3000", "[::1]:80", "192.168.1.9:8080"]) {
+      expect(isNonProductionHostname(hostnameFromHostHeader(host))).toBe(true);
+    }
+    expect(isNonProductionHostname(hostnameFromHostHeader("www.bugoostudio.com"))).toBe(false);
   });
 });
 

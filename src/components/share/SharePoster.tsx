@@ -22,7 +22,6 @@ function DetailIcon({ location = false }: { location?: boolean }) {
 const WORK_TYPE_KEYS: Record<string, DictKey> = {
   IN_DEVELOPMENT: "work.status.IN_DEVELOPMENT",
   TRIAL_DEMO: "work.status.TRIAL_DEMO",
-  MINI_GAME: "work.status.MINI_GAME",
   OFFICIAL_RELEASE: "work.status.OFFICIAL_RELEASE",
 };
 

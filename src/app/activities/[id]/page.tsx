@@ -441,7 +441,7 @@ async function ActivityDetailContent({ params }: { params: Promise<{ id: string 
 
       {/* ── 线上链接 ────────────────────────────────── */}
       {activity.type !== "RECOMMENDATION" && canViewMeetingLinks && activity.meetingUrl && (
-        <div className="mb-6 p-4 rounded-xl border bg-[#F0F8FF] border-brand-border-subtle">
+        <div className="mb-6 p-4 rounded-xl border bg-[#F0F8FF] border-brand-border-subtle dark:bg-[#5ba8d8]/10 dark:border-[#5ba8d8]/25">
           <span className="text-sm font-medium text-brand-navy">{t(lang, "activityDetail.onlineLink")}</span>
           <a href={activity.meetingUrl} target="_blank" rel="noreferrer" className="text-sm ml-1 hover:underline text-brand-blue">{activity.meetingUrl}</a>
         </div>

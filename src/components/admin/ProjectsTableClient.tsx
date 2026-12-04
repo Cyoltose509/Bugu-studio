@@ -8,9 +8,8 @@ import { updateProjectStatus } from "@/app/admin/projects/actions";
 import DeleteProjectButton from "@/components/admin/DeleteProjectButton";
 
 const TYPE_LABELS: Record<string, string> = {
-  IN_DEVELOPMENT: "开发阶段",
+  IN_DEVELOPMENT: "开发中",
   TRIAL_DEMO: "提供试玩",
-  MINI_GAME: "小游戏",
   OFFICIAL_RELEASE: "正式上架",
 };
 

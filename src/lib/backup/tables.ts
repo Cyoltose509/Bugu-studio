@@ -31,6 +31,7 @@ export const BACKUP_TABLES = [
   "projectMember",
   "projectLink",
   "projectTag",
+  "projectLog",
   "review",
   "comment",
   "projectLike",

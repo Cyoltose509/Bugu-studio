@@ -8,8 +8,12 @@ import ProjectCardMedia, { type CardGalleryImage } from "./ProjectCardMedia";
 import { toPlainCardText } from "@/lib/rich-content";
 import { TagChip } from "@/components/tags/TagChip";
 import TrophyIcon from "@/components/icons/TrophyIcon";
+import ShelvedPigeon from "./ShelvedPigeon";
+import EnvTagIcon from "@/components/tags/EnvTagIcon";
 import Robot from "@/components/icons/fluent/robot";
 import { sortProjectTagsEngineFirst } from "@/lib/tags/engine-tags";
+import { isEnvTagSlug, envRank } from "@/lib/tags/env-tags";
+import { tagDisplayName } from "@/lib/tags/tag-names";
 import { useLang } from "@/lib/i18n/LangProvider";
 import { t } from "@/lib/i18n/dict";
 import { workDisplayNames } from "@/lib/i18n/work-title";
@@ -18,9 +22,27 @@ import type { DictKey } from "@/lib/i18n/dict";
 const TYPE_LABEL_KEYS: Record<string, DictKey> = {
   IN_DEVELOPMENT: "work.status.IN_DEVELOPMENT",
   TRIAL_DEMO: "work.status.TRIAL_DEMO",
-  MINI_GAME: "work.status.MINI_GAME",
   OFFICIAL_RELEASE: "work.status.OFFICIAL_RELEASE",
 };
+
+/** 阶段书签底色：品牌色压暗一档，保证白字对比度 ≥4.5:1 */
+const STAGE_BOOKMARK_COLOR: Record<string, string> = {
+  IN_DEVELOPMENT: "#C4661F",
+  TRIAL_DEMO: "#2A7396",
+  OFFICIAL_RELEASE: "#5E8C1C",
+};
+
+/**
+ * 往灰里混色而不是给整个元素加 saturate() 滤镜。
+ * 滤镜会把白字一起洗灰，混色只动底色，文字永远是纯白。
+ */
+function fadeToGray(hex: string, ratio = 0.5, gray = "#A9A79F") {
+  const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const a = rgb(hex);
+  const b = rgb(gray);
+  const mixed = a.map((v, i) => Math.round(v * (1 - ratio) + b[i] * ratio));
+  return `#${mixed.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+}
 
 export interface ProjectCardProject {
   id: string;
@@ -31,6 +53,8 @@ export interface ProjectCardProject {
   coverImage: string | null;
   type: string;
   developYear: number | null;
+  /** 有值即已鸽（与 type 独立，可叠加在任一阶段上） */
+  shelvedAt?: string | Date | null;
   status?: string;
   awards?: string[];
   aiUsages?: string[];
@@ -83,6 +107,7 @@ function ProjectCard({
   const [hovering, setHovering] = useState(false);
   const { lang } = useLang();
   const display = workDisplayNames(p.title, p.subtitle, lang);
+  const shelved = !!p.shelvedAt;
 
   const n = p.members?.length ?? 0;
   const avatarSize = 20;
@@ -111,6 +136,22 @@ function ProjectCard({
   );
 
   const excerpt = useMemo(() => toPlainCardText(p.description), [p.description]);
+
+  /**
+   * 环境标签从题材标签里摘出来：它们走图标、靠右单独一组，
+   * 留在胶囊行里会占掉三个名额之一，而「装了哪个系统」并不是选作品的理由。
+   */
+  const { envTags, otherTags } = useMemo(() => {
+    const all = p.tags ?? [];
+    return {
+      envTags: all
+        .filter(({ tag }) => isEnvTagSlug(tag.slug))
+        .sort((a, b) => envRank(a.tag.slug) - envRank(b.tag.slug)),
+      otherTags: sortProjectTagsEngineFirst(
+        all.filter(({ tag }) => !isEnvTagSlug(tag.slug)),
+      ),
+    };
+  }, [p.tags]);
 
   const hoverHandlers = {
     onMouseEnter: () => setHovering(true),
@@ -145,17 +186,23 @@ function ProjectCard({
           hovering={hovering}
         />
 
+        {/* 右上角角标：奖杯与 AI 一行，已鸽的鸽子另起一行，都不带底托 */}
         <div
-          className="absolute top-2 right-2 flex gap-0.5 text-lg z-10"
+          className="absolute top-2 right-2 z-10 flex flex-col items-end gap-1"
           data-ai={JSON.stringify(p.aiUsages)}
           data-awards={JSON.stringify(p.awards)}
         >
-          {p.awards && p.awards.length > 0 && (
-            <TrophyIcon size={20} title={p.awards.join("、")} className="drop-shadow-md" />
+          {((p.awards && p.awards.length > 0) || (p.aiUsages && p.aiUsages.length > 0)) && (
+            <div className="flex gap-0.5 text-lg">
+              {p.awards && p.awards.length > 0 && (
+                <TrophyIcon size={20} title={p.awards.join("、")} className="drop-shadow-md" />
+              )}
+              {p.aiUsages && p.aiUsages.length > 0 && (
+                <Robot size={20} title="使用了 AI 技术" className="drop-shadow-md" />
+              )}
+            </div>
           )}
-          {p.aiUsages && p.aiUsages.length > 0 && (
-            <Robot size={20} title="使用了 AI 技术" className="drop-shadow-md" />
-          )}
+          {shelved && <ShelvedPigeon size={22} className="drop-shadow-md" />}
         </div>
 
         {showStatusBadge && p.status && (
@@ -172,8 +219,18 @@ function ProjectCard({
           </span>
         )}
 
-        <div className="absolute top-2 left-2 z-10">
-          <span className="text-[10px] sm:text-xs bg-black/50 text-white px-1.5 sm:px-2 py-0.5 rounded">
+        {/* 阶段书签：从封面左上角长出，只有右下角圆角，像是图片边缘的一部分。
+            外层加 flex：span 是行内元素，靠基线对齐会多出 2px 行距，书签就往下坠，
+            左上角跟封面边缘对不齐。 */}
+        <div className="absolute left-0 top-0 z-10 flex">
+          <span
+            className="rounded-br-lg px-2 py-1 text-[10px] font-medium text-white sm:text-xs"
+            style={{
+              backgroundColor: shelved
+                ? fadeToGray(STAGE_BOOKMARK_COLOR[p.type] ?? "#5F5E5A")
+                : (STAGE_BOOKMARK_COLOR[p.type] ?? "#5F5E5A"),
+            }}
+          >
             {TYPE_LABEL_KEYS[p.type] ? t(lang, TYPE_LABEL_KEYS[p.type]) : p.type}
           </span>
         </div>
@@ -200,14 +257,33 @@ function ProjectCard({
         )}
 
         {/* 窄屏一屏两列，第三个标签会挤掉时间/点赞，只在 ≥sm 显示 */}
-        <div className="mt-2.5 sm:mt-3 h-6 flex items-center gap-1.5 overflow-hidden">
-          {sortProjectTagsEngineFirst(p.tags ?? [])
-            .slice(0, 3)
-            .map(({ tag }, i) => (
+        <div className="mt-2.5 sm:mt-3 h-6 flex items-center gap-1.5">
+          <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
+            {otherTags.slice(0, 3).map(({ tag }, i) => (
               <span key={tag.slug} className={i >= 2 ? "hidden sm:inline-flex" : "inline-flex"}>
                 <TagChip tag={tag} />
               </span>
             ))}
+          </div>
+          {/* 环境只留图标，靠右自成一组：装了 Win 还是 mac 是查表用的信息，
+              不该跟题材标签抢同一行里最宽的位置 */}
+          {envTags.length > 0 && (
+            <div className="ml-auto flex shrink-0 items-center gap-1 text-brand-text-muted opacity-70 transition-opacity group-hover:opacity-100">
+              {envTags.map(({ tag }) => {
+                const label = tagDisplayName(tag.slug, tag.name, lang);
+                return (
+                  <span
+                    key={tag.slug}
+                    title={label}
+                    aria-label={label}
+                    className="inline-flex h-4 w-4 items-center justify-center"
+                  >
+                    <EnvTagIcon slug={tag.slug} className="h-3.5 w-3.5" />
+                  </span>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         <div className="flex items-center gap-1.5 mt-auto pt-2.5 sm:pt-3">

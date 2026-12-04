@@ -41,7 +41,7 @@ export const POST = withAuditContext(async function (request: NextRequest) {
   const body = await request.json().catch(() => null);
   if (!body) return apiError(t(lang, "submit.bodyError"), 400);
 
-  const { title, subtitle, description, type, developYear, coverImage, tagIds, customTags, links, members, memberRoles, images, aiUsages, platforms } = body;
+  const { title, subtitle, description, type, developYear, coverImage, tagIds, customTags, links, members, memberRoles, images, aiUsages, platforms, shelved, shelvedReason } = body;
 
   const data = {
     title: title || "",
@@ -57,6 +57,8 @@ export const POST = withAuditContext(async function (request: NextRequest) {
     images: (images || []).slice(0, 3),
     aiUsages: (aiUsages || []).filter(Boolean),
     platforms: (platforms || []).filter(Boolean),
+    shelved: typeof shelved === "boolean" ? shelved : undefined,
+    shelvedReason: shelvedReason || undefined,
   };
 
   // Zod 校验
@@ -139,7 +141,8 @@ export const POST = withAuditContext(async function (request: NextRequest) {
   // 管理员提交直接发布，成员提交需审核
   const isAdminUser = session.user.role === "ADMIN";
   const projectStatus = isAdminUser ? ProjectStatus.PUBLISHED : ProjectStatus.PENDING;
-  const publishedAt = isAdminUser ? new Date() : null;
+  const now = new Date();
+  const publishedAt = isAdminUser ? now : null;
 
   // 写入
   const created = await prisma.project.create({
@@ -155,8 +158,11 @@ export const POST = withAuditContext(async function (request: NextRequest) {
       platforms: parsed.data.platforms,
       status: projectStatus,
       publishedAt,
+      shelvedAt: parsed.data.shelved ? now : null,
+      shelvedReason: parsed.data.shelved ? (parsed.data.shelvedReason || null) : null,
+      bumpAt: publishedAt ?? now,
       submitterId: session.user.id,
-      submittedAt: new Date(),
+      submittedAt: now,
       links: {
         create: parsed.data.links.map((l, i) => ({
           label: l.label,
