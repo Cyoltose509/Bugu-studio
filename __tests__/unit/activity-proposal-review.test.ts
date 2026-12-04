@@ -28,6 +28,8 @@ vi.mock("@/lib/services/notification", () => ({
   createNotification: mocks.notify,
   notifyMentions: vi.fn(),
 }));
+// 单测里不落库、不打通知：失败路径只验证返回文案
+vi.mock("@/lib/errors/server-report", () => ({ reportServerFailure: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidate }));
 vi.mock("@/lib/utils/upload", () => ({ deleteFromR2: vi.fn(), deleteManyFromR2: vi.fn() }));
 vi.mock("@/lib/db/prisma", () => ({
@@ -36,6 +38,8 @@ vi.mock("@/lib/db/prisma", () => ({
     auditLog: { create: mocks.auditCreate },
     activity: { findUnique: mocks.activityFind },
     user: { findMany: mocks.userFindMany },
+    // 成员提交走单条写入，不进交互式事务
+    meetingProposal: { create: mocks.proposalCreate },
   },
 }));
 

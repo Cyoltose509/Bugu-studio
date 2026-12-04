@@ -5,6 +5,8 @@ import { isActivityStatus, isActivityType } from "@/lib/db/enums";
 import { requireAdmin } from "@/lib/auth/adminGuard";
 import { auth } from "@/lib/auth/auth";
 import { invalidateCache } from "@/lib/db/cache";
+import { withDbRetry } from "@/lib/db/transient";
+import { reportServerFailure } from "@/lib/errors/server-report";
 import { createNotification, notifyMentions } from "@/lib/services/notification";
 import { revalidatePath } from "next/cache";
 import { ActivityStatus, CourseParticipantRole, Prisma, ProposalStatus, ProposalType } from "@prisma/client";
@@ -477,16 +479,20 @@ async function notifyAdminsOfActivity(params: {
 }) {
   try {
     const admins = await prisma.user.findMany({ where: { role: "ADMIN", member: { graduated: false } }, select: { id: true } });
-    for (const admin of admins) {
-      await createNotification({
-        userId: admin.id,
-        type: params.notifType,
-        title: `活动有新${params.activityName}`,
-        content: `${params.userName} 提交了「${params.title}」`,
-        relatedId: params.activityId,
-        relatedType: params.relatedType,
-      });
-    }
+    // 逐个 await 会让「提交申请」的响应多等 N×一次东京往返（每个约 0.8s）；
+    // 通知之间互不依赖，并发发出即可，也顺带压低 serverless 函数超时的风险。
+    await Promise.allSettled(
+      admins.map((admin) =>
+        createNotification({
+          userId: admin.id,
+          type: params.notifType,
+          title: `活动有新${params.activityName}`,
+          content: `${params.userName} 提交了「${params.title}」`,
+          relatedId: params.activityId,
+          relatedType: params.relatedType,
+        }),
+      ),
+    );
   } catch (err) {
     console.error("[Notification] 通知管理员失败:", err);
   }
@@ -521,43 +527,67 @@ export async function submitProposal(formData: FormData) {
   }
 
   const isAdmin = session.user.role === "ADMIN";
+  const proposalData = {
+    activityId,
+    userId,
+    title,
+    description: description || undefined,
+    imageUrl: imageUrl || undefined,
+    proposalType: proposalType as ProposalType,
+  };
+
   try {
-    await prisma.$transaction(async (tx) => {
-      const proposal = await tx.meetingProposal.create({
-        data: {
-          activityId,
-          userId,
-          title,
-          description: description || undefined,
-          imageUrl: imageUrl || undefined,
-          proposalType: proposalType as ProposalType,
-          status: isAdmin ? ProposalStatus.APPROVED : ProposalStatus.PENDING,
-        },
+    if (isAdmin) {
+      // 管理员提交即入议程，提案与议程项必须同生同死，只有交互式事务能保证。
+      // Supabase pooler 会回收挂在事务上的连接（Transaction already closed），
+      // 事务本身是原子的，重试一次没有副作用。
+      await withDbRetry(
+        () =>
+          prisma.$transaction(
+            async (tx) => {
+              const proposal = await tx.meetingProposal.create({
+                data: { ...proposalData, status: ProposalStatus.APPROVED },
+              });
+              const agenda = await ensureProposalAgendaTalk(tx, proposal.id, true);
+              if ("error" in agenda) throw new Error(agenda.error);
+            },
+            { timeout: 20_000 },
+          ),
+        [300],
+      );
+    } else {
+      // 成员提交只写一行。这里刻意不用交互式事务：事务要跨多条语句占住同一条连接，
+      // pooler 一抖动整笔就作废（线上表现为等十几秒后报「提交失败」）。
+      await prisma.meetingProposal.create({
+        data: { ...proposalData, status: ProposalStatus.PENDING },
       });
-      if (isAdmin) {
-        const agenda = await ensureProposalAgendaTalk(tx, proposal.id, true);
-        if ("error" in agenda) throw new Error(agenda.error);
-      }
-    }, { timeout: 20_000 });
+    }
   } catch (error) {
     console.error("[agenda] 提交失败:", error);
+    await reportServerFailure({ error, path: `/activities/${activityId}#meeting-agenda` });
     return { error: t(lang, "meeting.errSubmitFailed") };
   }
 
-  // ── 通知管理员：有新申请 ──
-  if (!isAdmin) {
-    await notifyAdminsOfActivity({
-      activityId,
-      userId,
-      userName: session.user.name || "未知用户",
-      title,
-      activityName: proposalType === "SHARE" ? "分享申请" : "展示申请",
-      notifType: "ACTIVITY_PROPOSAL",
-      relatedType: "Activity",
-    });
+  // 走到这里申请已经落库。通知与缓存清理都是「尽力而为」的副作用：
+  // 它们失败不能把成功的提交报成失败，否则用户会重试并留下重复申请。
+  try {
+    if (!isAdmin) {
+      await notifyAdminsOfActivity({
+        activityId,
+        userId,
+        userName: session.user.name || "未知用户",
+        title,
+        activityName: proposalType === "SHARE" ? "分享申请" : "展示申请",
+        notifType: "ACTIVITY_PROPOSAL",
+        relatedType: "Activity",
+      });
+    }
+    await invalidateActivityCaches(activityId);
+  } catch (error) {
+    console.error("[agenda] 提交后的通知/缓存清理失败:", error);
+    await reportServerFailure({ error, path: `/activities/${activityId}#meeting-agenda` });
   }
 
-  await invalidateActivityCaches(activityId);
   return { success: true, published: isAdmin };
 }
 
@@ -573,14 +603,20 @@ export async function deleteProposal(formData: FormData) {
   });
   if (!proposal) return { error: "申请不存在" };
 
-  await prisma.$transaction(
-    async (tx) => {
-      await tx.meetingTalk.deleteMany({ where: { sourceProposalId: proposalId } });
-      await tx.meetingProposal.delete({ where: { id: proposalId } });
-    },
-    { timeout: 20_000 },
+  await withDbRetry(
+    () =>
+      prisma.$transaction(
+        async (tx) => {
+          await tx.meetingTalk.deleteMany({ where: { sourceProposalId: proposalId } });
+          await tx.meetingProposal.delete({ where: { id: proposalId } });
+        },
+        { timeout: 20_000 },
+      ),
+    [300],
   );
-  await invalidateActivityCaches(proposal.activityId);
+  await invalidateActivityCaches(proposal.activityId).catch((error: unknown) => {
+    console.error("[agenda] 删除申请后的缓存清理失败:", error);
+  });
   return { success: true };
 }
 
@@ -654,11 +690,18 @@ async function ensureProposalAgendaTalk(
 export async function promoteProposalToAgenda(proposalId: string) {
   await requireAdmin();
   if (!proposalId) return { error: "缺少申请 ID" };
-  const result = await prisma.$transaction((tx) =>
-    ensureProposalAgendaTalk(tx, proposalId, true),
-  );
+  const result = await withDbRetry(
+    () => prisma.$transaction((tx) => ensureProposalAgendaTalk(tx, proposalId, true)),
+    [300],
+  ).catch((error: unknown) => {
+    console.error("[agenda] 列入议程失败:", error);
+    return { error: "列入议程失败，请稍后重试" } as const;
+  });
   if (result && "activityId" in result && result.activityId) {
-    await invalidateActivityCaches(result.activityId);
+    // 议程已经写成。缓存清理失败只影响「多久能看到」，不该把成功的操作报成失败。
+    await invalidateActivityCaches(result.activityId).catch((error: unknown) => {
+      console.error("[agenda] 列入议程后的缓存清理失败:", error);
+    });
   }
   return result;
 }
@@ -670,29 +713,33 @@ export async function reviewProposal(id: string, status: ProposalStatus, adminNo
   if (status !== ProposalStatus.APPROVED && status !== ProposalStatus.REJECTED) {
     return { error: t(lang, "meeting.errInvalidReview") };
   }
-  const result = await prisma.$transaction(async (tx) => {
-    const current = await tx.meetingProposal.findUnique({
-      where: { id },
-      select: { activityId: true, userId: true, title: true, proposalType: true },
-    });
-    if (!current) return { error: t(lang, "meeting.errProposalMissing") };
+  const result = await withDbRetry(
+    () =>
+      prisma.$transaction(async (tx) => {
+        const current = await tx.meetingProposal.findUnique({
+          where: { id },
+          select: { activityId: true, userId: true, title: true, proposalType: true },
+        });
+        if (!current) return { error: t(lang, "meeting.errProposalMissing") };
 
-    if (status === ProposalStatus.APPROVED) {
-      const agenda = await ensureProposalAgendaTalk(tx, id, false);
-      if ("error" in agenda) throw new Error(agenda.error);
-    } else {
-      // Keep the review status and the public agenda structurally consistent.
-      // Only delete the row explicitly owned by this proposal; manually-created
-      // agenda items (including same-title items) are never touched.
-      await tx.meetingTalk.deleteMany({ where: { sourceProposalId: id } });
-    }
+        if (status === ProposalStatus.APPROVED) {
+          const agenda = await ensureProposalAgendaTalk(tx, id, false);
+          if ("error" in agenda) throw new Error(agenda.error);
+        } else {
+          // Keep the review status and the public agenda structurally consistent.
+          // Only delete the row explicitly owned by this proposal; manually-created
+          // agenda items (including same-title items) are never touched.
+          await tx.meetingTalk.deleteMany({ where: { sourceProposalId: id } });
+        }
 
-    await tx.meetingProposal.update({
-      where: { id },
-      data: { status, adminNote: status === ProposalStatus.REJECTED ? adminNote?.trim() || null : null },
-    });
-    return current;
-  }, { timeout: 20_000 }).catch((error: unknown) => {
+        await tx.meetingProposal.update({
+          where: { id },
+          data: { status, adminNote: status === ProposalStatus.REJECTED ? adminNote?.trim() || null : null },
+        });
+        return current;
+      }, { timeout: 20_000 }),
+    [300],
+  ).catch((error: unknown) => {
     console.error("[agenda] 审核失败:", error);
     return { error: t(lang, "meeting.errReviewFailed") };
   });
@@ -724,7 +771,10 @@ export async function reviewProposal(id: string, status: ProposalStatus, adminNo
     relatedType: "Activity",
   }).catch((error) => console.error("[agenda] 审核通知发送失败:", error));
 
-  await invalidateActivityCaches(proposal.activityId);
+  // 审核与通知都已落库。缓存清不动只是「多久能看到」，不该让管理员以为审核失败。
+  await invalidateActivityCaches(proposal.activityId).catch((error: unknown) => {
+    console.error("[agenda] 审核后的缓存清理失败:", error);
+  });
   return { success: true as const };
 }
 

@@ -157,6 +157,35 @@ const talkInclude = {
   },
 };
 
+/* ── 议程数据单独取，不吃详情的 120s 缓存 ────────────────────
+ *
+ * `/activities/[id]` 的整页数据走 cachedQuery（120s），但议程必须「审核通过后立刻可见」：
+ * 待审申请列表（pendingProposals）一直是直查数据库的，议程若来自旧缓存，就会出现
+ * 「点了通过 → 申请卡片消失 → 议程里没有这一条」，最长要等两分钟才自己冒出来。
+ * 这里把 talks + 已通过的申请从详情缓存里拆出来直查（同一次请求内用 React.cache 去重）；
+ * 两条查询都走 activityId 索引，开销可以忽略。
+ */
+const getAgendaItems = cache(async (activityId: string) => {
+  if (isMockDataEnabled()) return null;
+  try {
+    const [talks, proposals] = await Promise.all([
+      prisma.meetingTalk.findMany({ where: { activityId }, ...talkInclude }),
+      prisma.meetingProposal.findMany({
+        where: { activityId, status: ProposalStatus.APPROVED },
+        include: {
+          agendaTalk: { select: { id: true } },
+          user: { select: { id: true, name: true, image: true, member: { select: { id: true, displayName: true } } } },
+        },
+      }),
+    ]);
+    return { talks, proposals };
+  } catch (error) {
+    // 查不到就退回详情缓存里的那份，议程区不至于整块消失
+    await reportServerFailure({ error, path: `/activities/${activityId}#meeting-agenda` });
+    return null;
+  }
+});
+
 const getActivity = cache(async (id: string) => {
   if (isMockDataEnabled()) {
     return mockActivityByKey(id);
@@ -471,8 +500,10 @@ function speakerMeta(entity: any, lang: Lang, preferSpeakerField = false) {
 async function ActivityTalkSection({
   activity, session, isOngoing, isUpcoming, userProposal, lang,
 }: { activity: any; session: any; isOngoing: boolean; isUpcoming: boolean; userProposal: any; lang: Lang }) {
-  const talks = activity.talks || [];
-  const proposals = activity.proposals || [];
+  // 议程直查，详情缓存（120s）里的 talks/proposals 只作为查不到时的回退
+  const fresh = await getAgendaItems(activity.id);
+  const talks = fresh?.talks ?? activity.talks ?? [];
+  const proposals = fresh?.proposals ?? activity.proposals ?? [];
   const isAdmin = session?.user?.role === "ADMIN";
 
   // sourceProposalId 是正式议程与申请的唯一对应关系。同名主题仍可分别展示；
