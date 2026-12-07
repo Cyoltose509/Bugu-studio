@@ -1074,3 +1074,68 @@ html.graph-fullscreen footer {
     display: block;
   }
 }
+
+/* 画板参数轴：细轨道 + 小圆点柄，贴合手绘工具的小巧感 */
+.draw-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 14px;
+  background: transparent;
+  cursor: pointer;
+}
+.draw-range::-webkit-slider-runnable-track {
+  height: 2px;
+  border-radius: 999px;
+  background: rgba(59, 53, 48, 0.22);
+}
+.draw-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 9px;
+  height: 9px;
+  margin-top: -3.5px;
+  border: none;
+  border-radius: 999px;
+  background: #c4553b;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+.draw-range::-moz-range-track {
+  height: 2px;
+  border-radius: 999px;
+  background: rgba(59, 53, 48, 0.22);
+}
+.draw-range::-moz-range-thumb {
+  width: 9px;
+  height: 9px;
+  border: none;
+  border-radius: 999px;
+  background: #c4553b;
+}
+.dark .draw-range::-webkit-slider-runnable-track {
+  background: rgba(255, 255, 255, 0.22);
+}
+.dark .draw-range::-moz-range-track {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/* 触屏设备：滑杆加高、轨道加粗、圆点柄放大，拇指才好按住拖动 */
+@media (pointer: coarse) {
+  .draw-range {
+    height: 26px;
+  }
+  .draw-range::-webkit-slider-runnable-track {
+    height: 3px;
+  }
+  .draw-range::-webkit-slider-thumb {
+    width: 16px;
+    height: 16px;
+    margin-top: -6.5px;
+  }
+  .draw-range::-moz-range-track {
+    height: 3px;
+  }
+  .draw-range::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+  }
+}

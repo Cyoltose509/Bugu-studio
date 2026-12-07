@@ -21,7 +21,37 @@ async function collectAllChildIds(commentId: string): Promise<string[]> {
   return [...childIds, ...grandChildIds.flat()];
 }
 
-// ── GET: 获取作品留言（分页，含回复嵌套）──
+interface CommentUser {
+  id: string;
+  name: string | null;
+  image: string | null;
+}
+
+interface CommentNode {
+  id: string;
+  content: string;
+  createdAt: string;
+  parentId: string | null;
+  user: CommentUser;
+  likeCount: number;
+  hasLiked: boolean;
+  replies: CommentNode[];
+}
+
+/** 扁平列表 → 树（回复按时间正序，顶层按时间倒序） */
+function buildTree(flat: CommentNode[]): CommentNode[] {
+  const map = new Map<string, CommentNode>();
+  for (const c of flat) map.set(c.id, c);
+  const roots: CommentNode[] = [];
+  for (const c of flat) {
+    const parent = c.parentId ? map.get(c.parentId) : undefined;
+    if (parent) parent.replies.push(c);
+    else roots.push(c);
+  }
+  return roots.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+}
+
+// ── GET: 获取作品留言（任意深度嵌套 + 点赞信息）──
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -29,51 +59,63 @@ export async function GET(
   const { id: projectId } = await params;
   const { searchParams } = request.nextUrl;
   const limit = Math.min(parseInt(searchParams.get("limit") || "20"), 100);
+  const session = await auth();
+  const userId = session?.user?.id ?? "anon";
 
-  const comments = await cachedQuery(`comments:${projectId}:limit${limit}`, () =>
-    prisma.comment.findMany({
-      where: { projectId, parentId: null },
-      orderBy: { createdAt: "desc" },
-      take: limit,
-      include: {
-        user: { select: { id: true, name: true, image: true } },
-        replies: {
-          orderBy: { createdAt: "asc" },
-          include: {
-            user: { select: { id: true, name: true, image: true } },
-            replies: {
-              orderBy: { createdAt: "asc" },
-              include: {
-                user: { select: { id: true, name: true, image: true } },
-              },
-            },
-          },
+  // hasLiked 因人而异，缓存 key 带上用户 ID
+  const comments = await cachedQuery(
+    `comments:${projectId}:limit${limit}:u${userId}`,
+    async () => {
+      const flat = await prisma.comment.findMany({
+        where: { projectId },
+        orderBy: { createdAt: "asc" },
+        take: 1000,
+        select: {
+          id: true,
+          content: true,
+          createdAt: true,
+          parentId: true,
+          user: { select: { id: true, name: true, image: true } },
         },
-        _count: { select: { replies: true } },
-      },
-    })
-  , 30);
+      });
 
-  return apiResponse(comments.map((c) => ({
-    id: c.id,
-    content: c.content,
-    createdAt: c.createdAt,
-    user: { id: c.user.id, name: c.user.name, image: c.user.image },
-    replyCount: c._count.replies,
-    replies: c.replies.map((r: any) => ({
-      id: r.id,
-      content: r.content,
-      createdAt: r.createdAt,
-      user: { id: r.user.id, name: r.user.name, image: r.user.image },
-      replyCount: 0,
-      replies: (r.replies || []).map((rr: any) => ({
-        id: rr.id,
-        content: rr.content,
-        createdAt: rr.createdAt,
-        user: { id: rr.user.id, name: rr.user.name, image: rr.user.image },
-      })),
-    })),
-  })));
+      const ids = flat.map((c) => c.id);
+      const [likeRows, myLikes] = await Promise.all([
+        ids.length
+          ? prisma.commentLike.groupBy({
+              by: ["commentId"],
+              where: { commentId: { in: ids } },
+              _count: { _all: true },
+            })
+          : Promise.resolve([] as { commentId: string; _count: { _all: number } }[]),
+        userId !== "anon" && ids.length
+          ? prisma.commentLike.findMany({
+              where: { commentId: { in: ids }, userId },
+              select: { commentId: true },
+            })
+          : Promise.resolve([] as { commentId: string }[]),
+      ]);
+
+      const likeMap = new Map(likeRows.map((r) => [r.commentId, r._count._all]));
+      const likedSet = new Set(myLikes.map((r) => r.commentId));
+
+      const nodes: CommentNode[] = flat.map((c) => ({
+        id: c.id,
+        content: c.content,
+        createdAt: c.createdAt.toISOString(),
+        parentId: c.parentId,
+        user: c.user,
+        likeCount: likeMap.get(c.id) ?? 0,
+        hasLiked: likedSet.has(c.id),
+        replies: [],
+      }));
+
+      return buildTree(nodes).slice(0, limit);
+    },
+    30
+  );
+
+  return apiResponse(comments);
 }
 
 // ── POST: 创建留言/回复（USER+权限，300字限制）──
@@ -179,7 +221,7 @@ const _postComment = async (
 
 export const POST = withAuditContext(_postComment);
 
-// ── PATCH: 编辑或删除留言 ──
+// ── PATCH: 点赞/取消点赞、编辑或删除留言 ──
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -200,6 +242,48 @@ export async function PATCH(
     select: { id: true, userId: true, projectId: true },
   });
   if (!comment || comment.projectId !== projectId) return apiError(t(lang, "api.comments.notFound"), 404);
+
+  // ── 点赞/取消点赞（无需是留言作者）──
+  if (body.action === "like") {
+    const ip = getClientIp(request);
+    const rl = checkRateLimit(ip, { windowSeconds: 1, maxRequests: 3, prefix: "commentlike" });
+    if (!rl.allowed) return apiError(t(lang, "api.comments.rateLimitedLike"), 429);
+    if (session.user.role === UserRole.GUEST) return apiError(t(lang, "api.comments.noPermission"), 403);
+
+    const userId = session.user.id;
+    const deleted = await prisma.commentLike.deleteMany({
+      where: { commentId: comment.id, userId },
+    });
+
+    let liked: boolean;
+    if (deleted.count > 0) {
+      liked = false;
+    } else {
+      await prisma.commentLike.create({ data: { commentId: comment.id, userId } });
+      liked = true;
+    }
+
+    const likeCount = await prisma.commentLike.count({ where: { commentId: comment.id } });
+
+    // 通知留言作者（fire-and-forget）
+    if (liked && comment.userId !== userId) {
+      try {
+        await createNotification({
+          userId: comment.userId,
+          type: "COMMENT_LIKE",
+          title: t(lang, "api.comments.notifLikeTitle"),
+          content: t(lang, "api.comments.notifLikeBody", { name: session.user.name || t(lang, "api.comments.userFallback") }),
+          relatedId: comment.id,
+          relatedType: "Comment",
+        });
+      } catch {
+        // 通知失败不影响主流程
+      }
+    }
+
+    await invalidateCache(`comments:${projectId}:`);
+    return apiResponse({ commentId: comment.id, liked, likeCount });
+  }
 
   // 仅作者或管理员可编辑/删除
   const isAdmin = session.user.role === UserRole.ADMIN;

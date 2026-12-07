@@ -137,6 +137,7 @@ model User {
   notifications          Notification[]
   errorReports           ErrorReport[]
   projectLikes           ProjectLike[]
+  commentLikes           CommentLike[]
   meetingProposals       MeetingProposal[]
   showcaseAuthorships    CourseShowcaseItem[] @relation("ShowcaseAuthor")
   meetingTalks           MeetingTalk[]
@@ -694,11 +695,27 @@ model Comment {
   user    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   parent  Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
   replies Comment[] @relation("CommentReplies")
+  likes   CommentLike[]
 
   @@index([projectId, createdAt])
   @@index([userId])
   @@index([parentId])
   @@index([parentId, createdAt])
+}
+
+// ── 留言点赞 ──
+model CommentLike {
+  id        String   @id @default(cuid())
+  commentId String
+  userId    String
+  createdAt DateTime @default(now())
+
+  comment Comment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([commentId, userId])
+  @@index([commentId])
+  @@index([userId])
 }
 
 // ── 作品点赞（爱心）──

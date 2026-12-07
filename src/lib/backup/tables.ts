@@ -34,6 +34,7 @@ export const BACKUP_TABLES = [
   "projectLog",
   "review",
   "comment",
+  "commentLike",
   "projectLike",
   "notification",
   // 历史
