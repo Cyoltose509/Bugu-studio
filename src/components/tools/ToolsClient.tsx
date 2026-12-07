@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { saveToolsData } from "@/app/tools/actions";
 import {
@@ -590,6 +591,46 @@ export default function ToolsClient({ initialData, isAdmin }: { initialData: Too
           </span>
         )}
       </div>
+
+      {/* 本站小工具：站内路由，不走 SiteSetting 外链数据 */}
+      <section className="mx-auto mb-8 max-w-[60rem]">
+        <h2 className="mb-2 pl-1 text-[10px] font-bold uppercase tracking-widest text-brand-text-muted/70">
+          {t("tools.inhouse")}
+        </h2>
+        <Link
+          href="/tools/draw"
+          className="group flex items-center gap-4 rounded-xl border border-brand-border-subtle bg-card px-4 py-3.5 transition-colors hover:border-brand-blue/40 hover:bg-brand-surface/50"
+        >
+          <span
+            aria-hidden
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#F2E7A4] text-[#3B3530] ring-1 ring-black/5"
+          >
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 20l4-1 11-11a2.1 2.1 0 0 0-3-3L5 16l-1 4Z" />
+              <path d="M13.5 6.5l3 3" />
+            </svg>
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center gap-2">
+              <span className="truncate text-sm font-semibold text-brand-text-heading transition-colors group-hover:text-[#3388BB]">
+                {t("tools.inhouse.draw")}
+              </span>
+              <span className="shrink-0 rounded-full bg-brand-orange/10 px-1.5 py-0.5 text-[10px] font-medium text-brand-orange">
+                {t("tools.inhouse.open")}
+              </span>
+            </span>
+            <span className="mt-0.5 block text-xs leading-5 text-brand-text-secondary">
+              {t("tools.inhouse.drawDesc")}
+            </span>
+          </span>
+          <span
+            aria-hidden
+            className="shrink-0 text-2xl leading-none text-brand-text-muted/50 transition-all group-hover:translate-x-1 group-hover:text-[#3388BB]"
+          >
+            →
+          </span>
+        </Link>
+      </section>
 
       {/* 60rem = 10rem 导航 + 2rem 间距 + 48rem 内容，加导航后条目宽度与改动前一致 */}
       <div className="mx-auto flex max-w-[60rem] gap-8">

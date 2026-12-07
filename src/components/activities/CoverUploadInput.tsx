@@ -5,6 +5,7 @@ import { DEFAULT_ACTIVITY_COVER } from "@/lib/activities/constants";
 import { uploadImage, ACCEPT_ATTR, compressionNote, assertImageFile } from "@/lib/utils/clientUpload";
 import { useLang } from "@/lib/i18n/LangProvider";
 import ActivityTypeCorner from "@/components/activities/ActivityTypeCorner";
+import DrawBoard from "@/components/draw/DrawBoard";
 
 interface Props {
   defaultValue?: string;
@@ -21,6 +22,8 @@ interface Props {
   initialFocusY?: number;
   /** 可直接选用的现成图片（如议程配图）；点击即设为封面，不再上传 */
   presetImages?: string[];
+  /** 显示「画一张」入口：站内画板画完直接上传为封面 */
+  allowDraw?: boolean;
 }
 
 export default function CoverUploadInput({
@@ -35,6 +38,7 @@ export default function CoverUploadInput({
   initialFocusX = 50,
   initialFocusY = 50,
   presetImages,
+  allowDraw = false,
 }: Props) {
   const { t, lang } = useLang();
   const [preview, setPreview] = useState<string | null>(defaultValue || null);
@@ -45,15 +49,18 @@ export default function CoverUploadInput({
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const [dragging, setDragging] = useState(false);
+  const [drawOpen, setDrawOpen] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const dragDepth = useRef(0);
   const cardRef = useRef<HTMLDivElement>(null);
 
-  const uploadFile = useCallback(async (file: File) => {
+  /** throwOnError 供画板使用：上传失败要让画板留在原地、把错误显示在浮层里 */
+  const uploadFile = useCallback(async (file: File, throwOnError = false) => {
     try {
       await assertImageFile(file, lang);
     } catch (err) {
       setError(err instanceof Error ? err.message : t("upload.selectImage"));
+      if (throwOnError) throw err;
       return;
     }
     setError("");
@@ -80,6 +87,7 @@ export default function CoverUploadInput({
       setNote("");
       setPreview(previousPreview);
       setCoverUrl(previousUrl);
+      if (throwOnError) throw err;
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -237,6 +245,20 @@ export default function CoverUploadInput({
         )}
       </div>
 
+      {allowDraw && (
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setDrawOpen(true)}
+            disabled={uploading}
+            className="rounded-lg border border-brand-border-subtle bg-card px-2.5 py-1 text-xs text-brand-text-secondary transition-colors hover:border-brand-blue/50 hover:text-brand-blue disabled:opacity-50"
+          >
+            ✎ 画一张封面
+          </button>
+          <span className="text-[11px] text-brand-text-muted">用站内画板手绘，画完直接上传为封面</span>
+        </div>
+      )}
+
       {error && <p className="text-xs text-red-500">{error}</p>}
       {!error && note && <p className="text-xs text-brand-text-muted">{note}</p>}
 
@@ -281,6 +303,15 @@ export default function CoverUploadInput({
         <label className="text-xs text-brand-text-muted">封面焦点 · 纵向<input type="range" min={0} max={100} value={focusY} onChange={(event) => setFocusY(Number(event.target.value))} className="mt-1 block w-full accent-brand-blue" /></label>
         <input type="hidden" name="courseCoverFocusX" value={focusX} /><input type="hidden" name="courseCoverFocusY" value={focusY} />
       </div>}
+
+      {drawOpen && (
+        <DrawBoard
+          title="涂鸦画板 · 活动封面"
+          submitLabel={t("draw.submitCover")}
+          onClose={() => setDrawOpen(false)}
+          onSubmit={(file) => uploadFile(file, true)}
+        />
+      )}
     </div>
   );
 }

@@ -299,6 +299,7 @@ export default function CreateActivityPage() {
                 activityType={type}
                 allowFocalPoint={type === "COURSE" || type === "ENGINE_COURSE"}
                 typeLabel={TYPE_OPTIONS.find(t => t.value === type)?.label}
+                allowDraw
               />
             </div>
           </div>

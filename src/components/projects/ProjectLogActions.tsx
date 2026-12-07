@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import MentionEditor from "@/components/ui/MentionEditor";
+import DrawBoard from "@/components/draw/DrawBoard";
 import { uploadImage, ACCEPT_ATTR } from "@/lib/utils/clientUpload";
 import { useLang } from "@/lib/i18n/LangProvider";
 import { t } from "@/lib/i18n/dict";
@@ -46,6 +47,7 @@ export default function ProjectLogActions({ mode, projectId, log }: Props) {
   const [linkLabel, setLinkLabel] = useState(log?.linkLabel ?? "");
   const [pinned, setPinned] = useState(log?.isPinned ?? false);
   const [uploading, setUploading] = useState(false);
+  const [drawOpen, setDrawOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -58,7 +60,8 @@ export default function ProjectLogActions({ mode, projectId, log }: Props) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
+      // 画板浮层开着自己处理 Esc，别把整张日志一起关掉
+      if (e.key === "Escape" && !drawOpen) close();
     };
     document.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
@@ -67,7 +70,7 @@ export default function ProjectLogActions({ mode, projectId, log }: Props) {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = prev;
     };
-  }, [open, close]);
+  }, [open, close, drawOpen]);
 
   const onPickImages = async (files: FileList | null) => {
     if (!files?.length) return;
@@ -276,6 +279,14 @@ export default function ProjectLogActions({ mode, projectId, log }: Props) {
                   ))}
                   {images.length < MAX_IMAGES && (
                     <>
+                      <button
+                        type="button"
+                        onClick={() => setDrawOpen(true)}
+                        disabled={uploading}
+                        className="grid h-16 w-24 place-items-center rounded-lg border border-dashed border-brand-border-subtle text-xs text-brand-text-muted transition-colors hover:border-brand-blue hover:text-brand-blue disabled:opacity-50"
+                      >
+                        {t(lang, "draw.entry")}
+                      </button>
                       <label className="grid h-16 w-24 cursor-pointer place-items-center rounded-lg border border-dashed text-xs text-brand-text-muted border-brand-border-subtle hover:border-brand-blue hover:text-brand-blue">
                         {uploading ? t(lang, "works.log.saving") : t(lang, "works.log.field.addImage")}
                         <input
@@ -388,6 +399,21 @@ export default function ProjectLogActions({ mode, projectId, log }: Props) {
     <>
       {trigger}
       {modal}
+      {drawOpen && (
+        <DrawBoard
+          title={t(lang, "draw.title")}
+          submitLabel={t(lang, "draw.submitImage")}
+          onClose={() => setDrawOpen(false)}
+          onSubmit={async (file) => {
+            const result = await uploadImage(file, {
+              endpoint: "/api/upload",
+              type: "screenshot",
+              lang,
+            });
+            setImages((prev) => [...prev, result.url]);
+          }}
+        />
+      )}
     </>
   );
 }

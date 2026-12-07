@@ -478,6 +478,7 @@ export default function EditActivityForm({
                 initialFocusY={activity.courseCoverFocusY}
                 typeLabel={TYPE_OPTIONS.find((t) => t.value === type)?.label}
                 presetImages={agendaImages}
+                allowDraw
               />
             </div>
           </div>
