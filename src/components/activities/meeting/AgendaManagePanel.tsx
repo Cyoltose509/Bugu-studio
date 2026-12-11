@@ -101,7 +101,7 @@ export default function AgendaManagePanel({
   timelineItems?: AgendaTimelineItem[];
   title: string;
 }) {
-  const { t, lang } = useLang();
+  const { t } = useLang();
   const [open, setOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -209,26 +209,24 @@ export default function AgendaManagePanel({
                   aria-label={plusLabel}
                   data-add-menu
                   style={{ top: menuPos.top, bottom: menuPos.bottom, right: menuPos.right }}
-                  className="fixed z-50 w-40 rounded-xl border border-brand-border-subtle bg-card p-1 shadow-xl"
+                  className="fixed z-50 w-28 rounded-xl border border-brand-border-subtle bg-card p-1 shadow-xl"
                 >
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => chooseDraftType("SHARE")}
-                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-brand-text-heading transition-colors hover:bg-brand-surface"
-              >
-                <AgendaTypeTag type="SHARE" label={t("activityDetail.proposalShare")} />
-                <span className="min-w-0 flex-1 truncate text-xs text-brand-text-muted">{lang === "en" ? "5–15 min talk" : "5–15 分钟分享"}</span>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => chooseDraftType("SHOWCASE")}
-                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-brand-text-heading transition-colors hover:bg-brand-surface"
-              >
-                <AgendaTypeTag type="SHOWCASE" label={t("activityDetail.proposalShowcase")} />
-                <span className="min-w-0 flex-1 truncate text-xs text-brand-text-muted">{lang === "en" ? "Show a work or demo" : "展示作品或 Demo"}</span>
-              </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => chooseDraftType("SHARE")}
+                    className="flex w-full items-center rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-brand-surface"
+                  >
+                    <AgendaTypeTag type="SHARE" label={t("activityDetail.proposalShare")} />
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => chooseDraftType("SHOWCASE")}
+                    className="flex w-full items-center rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-brand-surface"
+                  >
+                    <AgendaTypeTag type="SHOWCASE" label={t("activityDetail.proposalShowcase")} />
+                  </button>
                 </div>,
                 document.body,
               )
