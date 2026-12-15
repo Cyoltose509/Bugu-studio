@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import {
   LOADING_SCREEN_CLASS,
+  LOADING_SCREEN_TIMEOUT_EVENT,
   isMascotLoadingActive,
   releaseLoadingScreen,
   retainLoadingScreen,
@@ -57,7 +58,7 @@ function ensureLayer(): Layer {
         <div class="mascot-jump" data-mascot-jump>
           <div class="mascot-sprite" data-mascot-sprite role="button" tabindex="-1" aria-label="抛出光盘" title="点我掉光盘">
             <img
-              src="/images/mascot-loading.png"
+              src="/images/mascot-loading.webp"
               alt=""
               width="140"
               height="140"
@@ -202,6 +203,20 @@ function destroyLayer() {
   clearFinishTimer(layer);
   layer.root.remove();
   layer = null;
+}
+
+/** 看门狗超时：loading fallback 永不卸载时无条件收走加载层，避免永久盖住页面 */
+function forceDestroyLayer() {
+  if (!layer) return;
+  clearFinishTimer(layer);
+  layer.retainers = 0;
+  layer.finishing = false;
+  layer.root.remove();
+  layer = null;
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener(LOADING_SCREEN_TIMEOUT_EVENT, forceDestroyLayer);
 }
 
 function restartRunAnimation(L: Layer) {

@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import {
   LOADING_SCREEN_CLASS,
+  LOADING_SCREEN_TIMEOUT_EVENT,
   isMascotLoadingActive,
   releaseLoadingScreen,
   retainLoadingScreen,
@@ -52,6 +53,18 @@ function destroyLogoLayer() {
   if (!logoLayer) return;
   logoLayer.root.remove();
   logoLayer = null;
+}
+
+/** 看门狗超时：无条件收走 Logo 层，避免与布谷娘层一起残留 */
+function forceDestroyLogoLayer() {
+  if (!logoLayer) return;
+  logoLayer.retainers = 0;
+  logoLayer.root.remove();
+  logoLayer = null;
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener(LOADING_SCREEN_TIMEOUT_EVENT, forceDestroyLogoLayer);
 }
 
 function syncLogoVisibility() {
