@@ -124,17 +124,13 @@ function CategoryNav({
   );
 }
 
-/** 图标块：favicon / 上传图像优先（撑满行高），失败链式回退，字标兜底。
- *  抓取链：iconUrl → 目标站 /favicon.ico → 品牌色字标。
- *  字标只在候选全部失败后才出现——加载期间留白，否则 66 张图各 0.5～1s 的加载窗口里
- *  整屏都是首字母，看起来像图标全丢了。 */
-function IconBlock({ tool }: { tool: Pick<ToolSite, "url" | "iconUrl" | "color" | "letter" | "name"> }) {
+/** 图标块：库里的 favicon / 上传图像优先（撑满行高），失败回退品牌色字标。
+ *  图标由服务端保存条目时抓取并转存 R2；热链目标站 /favicon.ico 会被 CSP 的
+ *  img-src 拦掉，只会刷控制台错误，不再作为候选。
+ *  字标只在图标失败后才出现——加载期间留白，避免加载窗口里整屏都是首字母。 */
+function IconBlock({ tool }: { tool: Pick<ToolSite, "iconUrl" | "color" | "letter" | "name"> }) {
   const candidates: string[] = [];
   if (tool.iconUrl) candidates.push(tool.iconUrl);
-  try {
-    const direct = `https://${new URL(tool.url).hostname}/favicon.ico`;
-    if (!candidates.includes(direct)) candidates.push(direct);
-  } catch { /* 非法 url 时不追加候选 */ }
   const [idx, setIdx] = useState(0);
   const imgRef = useRef<HTMLImageElement>(null);
   // 图片若在 hydration 之前就失败，React 的 onError 接不住，这里补一刀。

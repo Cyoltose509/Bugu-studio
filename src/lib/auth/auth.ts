@@ -12,6 +12,14 @@ import { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { loginSchema } from "@/lib/validations/auth";
 
+// 生产站实际域名是 www.bugoostudio.com（apex 由 Vercel 308 到 www）。
+// Vercel 上 AUTH_URL 曾指向 apex，Auth.js 会据此生成 callback-url 与登录回调地址，
+// 回调跨域会让会话 cookie 落点不一致。仅生产部署把 apex 规范化到实际站点域名，
+// 本地开发与 Vercel 预览部署保持原样。
+if (process.env.VERCEL_ENV === "production" && process.env.AUTH_URL === "https://bugoostudio.com") {
+  process.env.AUTH_URL = "https://www.bugoostudio.com";
+}
+
 // ── 安全：所有错误统一返回 generic code，防止账户枚举 ──
 class AuthFailed extends CredentialsSignin { code = "auth_failed"; }
 class RateLimited extends CredentialsSignin { code = "auth_failed"; }

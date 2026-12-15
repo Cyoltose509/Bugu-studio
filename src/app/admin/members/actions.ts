@@ -10,7 +10,7 @@ import { revalidatePath } from "next/cache";
 export async function deleteMember(id: string) {
   await requireAdmin();
   await prisma.clubMember.delete({ where: { id } });
-  invalidateMemberCaches(id);
+  await invalidateMemberCaches(id);
   revalidatePath("/admin/members");
   revalidatePath("/members");
 }
@@ -55,7 +55,7 @@ export async function updateMemberDetails(id: string, formData: FormData) {
     }
   }
 
-  invalidateMemberCaches(id);
+  await invalidateMemberCaches(id);
   revalidatePath("/admin/members");
   revalidatePath("/members");
   revalidatePath(`/members/${id}`);
@@ -93,9 +93,13 @@ export async function updateMemberCapPosition(memberId: string, x: number, y: nu
     },
   }).catch((err) => console.error("[AuditLog] 博士帽位置调整写入失败:", err));
 
-  invalidateMemberCaches(memberId);
-  invalidateCache("api:members:");
-  invalidateCache("admin:members:page");
+  // 缓存失效是异步的，必须等它清完再返回；否则 router.refresh() 会读到旧缓存，
+  // 管理员刚保存的偏移看不到变化，像是「改不动」
+  await Promise.all([
+    invalidateMemberCaches(memberId),
+    invalidateCache("api:members:"),
+    invalidateCache("admin:members:page"),
+  ]);
   revalidatePath("/admin/members");
   revalidatePath("/members");
   revalidatePath(`/members/${memberId}`);
@@ -105,10 +109,12 @@ export async function updateMemberCapPosition(memberId: string, x: number, y: nu
 }
 
 /** 清除与指定成员相关的所有查询缓存 */
-function invalidateMemberCaches(memberId: string) {
-  invalidateCache(`member:detail:${memberId}`);
-  invalidateCache(`member:meta:${memberId}`);
-  invalidateCache("members:all");
-  invalidateCache("admin:memberCount");
+async function invalidateMemberCaches(memberId: string) {
+  await Promise.all([
+    invalidateCache(`member:detail:${memberId}`),
+    invalidateCache(`member:meta:${memberId}`),
+    invalidateCache("members:all"),
+    invalidateCache("admin:memberCount"),
+  ]);
   // admin:members:page* 的 TTL 只有 15s，超时自动失效
 }
