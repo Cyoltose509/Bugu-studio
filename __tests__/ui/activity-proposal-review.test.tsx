@@ -32,17 +32,36 @@ describe("agenda review interaction", () => {
     expect(screen.getByRole("textbox")).toHaveValue("");
   });
 
-  it("only shows processing on approval and prevents a second action", async () => {
+  it("hides actions and moves processing state to the badge while pending", async () => {
     let finish!: (result: { success: true }) => void;
     mocks.review.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
     showForm();
     fireEvent.click(screen.getByRole("button", { name: "通过" }));
-    await waitFor(() => expect(screen.getAllByRole("button", { name: "处理中..." })).toHaveLength(1));
-    expect(screen.getByRole("button", { name: "拒绝" })).toBeDisabled();
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("处理中..."));
+    // 处理中：下方两个按钮收起，右上角换成带转圈的「处理中」
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByText("待审核")).toBeNull();
+    expect(screen.getByRole("status").querySelector(".animate-spin")).not.toBeNull();
     await act(async () => finish({ success: true }));
     expect(mocks.review).toHaveBeenCalledWith("proposal-1", "APPROVED", undefined);
     expect(mocks.refresh).toHaveBeenCalledOnce();
     expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("hides the rejection note panel while pending", async () => {
+    let finish!: (result: { error: string }) => void;
+    mocks.review.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+    showForm();
+    fireEvent.click(screen.getByRole("button", { name: "拒绝" }));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "请补充内容" } });
+    fireEvent.click(screen.getByRole("button", { name: "拒绝" }));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("处理中..."));
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+    await act(async () => finish({ error: "审核未完成，请稍后重试" }));
+    // 失败后操作区回来，填写的备注保留
+    expect(screen.getByRole("alert")).toHaveTextContent("审核未完成，请稍后重试");
+    expect(screen.getByRole("textbox")).toHaveValue("请补充内容");
   });
 
   it("submits the rejection note, retains it after failure and permits retry", async () => {
