@@ -314,7 +314,14 @@ async function ActivityDetailContent({ params }: { params: Promise<{ id: string 
   const isOngoing   = phase === "ongoing";
   const isUpcoming  = phase === "upcoming";
   const isPast       = phase === "past";
-  const shareData = activityShareData(activity, lang);
+  // 分享卡片的卡头图候选与页面实际展示的议程保持一致：议程是直查的（不吃 120s 详情缓存），
+  // 同一请求内 getAgendaItems 由 React.cache 去重，不会多查一次库。
+  const freshAgenda = await getAgendaItems(activity.id);
+  const shareData = activityShareData({
+    ...activity,
+    talks: freshAgenda?.talks ?? activity.talks,
+    proposals: freshAgenda?.proposals ?? activity.proposals,
+  }, lang);
   const displayTitle = localizeActivityTitle(activity.title, lang);
   const isAdmin = session?.user?.role === "ADMIN";
   // 管理员需要能在议程为空时直接打开管理面板，预先编排任何类型的活动。

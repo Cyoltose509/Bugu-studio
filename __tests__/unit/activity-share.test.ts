@@ -29,6 +29,43 @@ describe("activity sharing capabilities", () => {
   });
 });
 
+describe("活动分享卡片的卡头图片候选", () => {
+  it("把议程内配图加入候选，排在封面与海报之后并按 URL 去重", () => {
+    const card = activityShareData({
+      ...productionMeeting,
+      coverImage: "https://cdn.example/cover.png",
+      relatedImages: [{ title: "海报", url: "https://cdn.example/poster.png" }],
+      talks: [
+        { title: "议程一", imageUrl: "https://cdn.example/agenda-a.png" },
+        { title: "无配图议程", imageUrl: null },
+        { title: "议程一复用", imageUrl: "https://cdn.example/agenda-a.png" },
+      ],
+      proposals: [
+        { title: "分享申请", imageUrl: "https://cdn.example/proposal.png" },
+        { title: "复用封面", imageUrl: "https://cdn.example/cover.png" },
+      ],
+    }, "cn", new Date("2026-10-15T08:00:00.000Z"));
+    expect(card.headerImages).toEqual([
+      { title: "活动封面", url: "https://cdn.example/cover.png" },
+      { title: "海报", url: "https://cdn.example/poster.png" },
+      { title: "议程一", url: "https://cdn.example/agenda-a.png" },
+      { title: "分享申请", url: "https://cdn.example/proposal.png" },
+    ]);
+    expect(shareHeaderImages(card)).toEqual(card.headerImages);
+  });
+
+  it("没有活动封面时也能用议程配图当卡头", () => {
+    const card = activityShareData({
+      ...productionMeeting,
+      coverImage: null,
+      talks: [{ title: "带图议程", imageUrl: "https://cdn.example/agenda.png" }],
+      proposals: [],
+    }, "cn", new Date("2026-10-15T08:00:00.000Z"));
+    expect(card.headerImages).toEqual([{ title: "带图议程", url: "https://cdn.example/agenda.png" }]);
+    expect(shareHeaderImages(card)).toHaveLength(1);
+  });
+});
+
 describe("shareHeaderImages", () => {
   it("uses published work covers for a member card", () => {
     const data: ShareCardData = {

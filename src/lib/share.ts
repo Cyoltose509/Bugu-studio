@@ -99,17 +99,23 @@ export function activityShareData(activity: {
   relatedImages?: { title: string; url: string }[];
   startTime?: Date | string | null; endTime?: Date | string | null; location: string | null;
   status: string; timePending?: boolean | null; courseHasClock?: boolean | null; talkSubmissionOpen?: boolean | null;
-  talks?: { title: string; speaker?: string | null; user?: { name?: string | null; member?: { displayName?: string | null } | null } | null }[];
-  proposals?: { title: string; agendaTalk?: { id: string } | null; user?: { name?: string | null; member?: { displayName?: string | null } | null } | null }[];
+  talks?: { title: string; speaker?: string | null; imageUrl?: string | null; user?: { name?: string | null; member?: { displayName?: string | null } | null } | null }[];
+  proposals?: { title: string; imageUrl?: string | null; agendaTalk?: { id: string } | null; user?: { name?: string | null; member?: { displayName?: string | null } | null } | null }[];
 }, lang: Lang, asOf = new Date()): ShareCardData {
   const pending = !!activity.timePending || !activity.startTime || !activity.endTime;
   const start = activity.startTime ? new Date(activity.startTime) : null;
   const end = activity.endTime ? new Date(activity.endTime) : null;
   const ended = !pending && (activity.status === "ARCHIVED" || (!!end && asOf.getTime() > end.getTime()));
   const ongoing = !pending && !ended && !!start && asOf.getTime() >= start.getTime();
+  // 议程内的配图（正式议程 + 已通过的报名分享）也能当卡头图：
+  // 审核通过后议程会立刻直查刷新，这里按 URL 去重，避免同一张图在候选里重复出现。
+  const agendaImages = [...(activity.talks || []), ...(activity.proposals || [])]
+    .map(item => ({ title: (item.title || "").trim(), url: item.imageUrl || "" }))
+    .filter(item => item.title && item.url);
   const headerImages = [
     ...(activity.coverImage ? [{ title: lang === "en" ? "Activity cover" : "活动封面", url: activity.coverImage }] : []),
     ...(activity.relatedImages || []),
+    ...agendaImages,
   ].filter((item, index, all) => item.url && all.findIndex(candidate => candidate.url === item.url) === index);
   const talks = (activity.talks || []).map(item => ({
     title: item.title.trim(),
