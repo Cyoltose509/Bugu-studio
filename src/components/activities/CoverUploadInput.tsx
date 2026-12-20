@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DEFAULT_ACTIVITY_COVER } from "@/lib/activities/constants";
+import { ACTIVITY_COVER_PRESETS } from "@/lib/activities/cover-presets";
 import { uploadImage, ACCEPT_ATTR, compressionNote, assertImageFile } from "@/lib/utils/clientUpload";
 import { useLang } from "@/lib/i18n/LangProvider";
 import ActivityTypeCorner from "@/components/activities/ActivityTypeCorner";
@@ -24,6 +25,11 @@ interface Props {
   presetImages?: string[];
   /** 显示「画一张」入口：站内画板画完直接上传为封面 */
   allowDraw?: boolean;
+  /**
+   * 封面地址变化时回调（上传完成 / 选预设 / 选议程图）。
+   * 详情页的快速换封面弹窗用它即时落库；后台表单不传，靠隐藏 input 随表单提交。
+   */
+  onChange?: (url: string) => void;
 }
 
 export default function CoverUploadInput({
@@ -39,6 +45,7 @@ export default function CoverUploadInput({
   initialFocusY = 50,
   presetImages,
   allowDraw = false,
+  onChange,
 }: Props) {
   const { t, lang } = useLang();
   const [preview, setPreview] = useState<string | null>(defaultValue || null);
@@ -82,6 +89,7 @@ export default function CoverUploadInput({
       setCoverUrl(result.url);
       setPreview(result.url);
       setNote(compressionNote(result, lang));
+      onChange?.(result.url);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : t("form.uploadFailed"));
       setNote("");
@@ -92,7 +100,16 @@ export default function CoverUploadInput({
       setUploading(false);
       if (fileRef.current) fileRef.current.value = "";
     }
-  }, [coverUrl, preview, lang, t]);
+  }, [coverUrl, preview, lang, t, onChange]);
+
+  /** 直接选用现成图片（品牌预设 / 议程配图），不再上传 */
+  const applyCover = (url: string) => {
+    setCoverUrl(url);
+    setPreview(url);
+    setNote("");
+    setError("");
+    onChange?.(url);
+  };
 
   // 粘贴导入：整页 Ctrl+V 图片进封面（焦点落在其他上传区内时让位）
   useEffect(() => {
@@ -262,21 +279,40 @@ export default function CoverUploadInput({
       {error && <p className="text-xs text-red-500">{error}</p>}
       {!error && note && <p className="text-xs text-brand-text-muted">{note}</p>}
 
+      {/* 品牌预设封面：与分享纯色卡头同源，点一下直接设为封面 */}
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs text-brand-text-muted">品牌预设封面</span>
+        {ACTIVITY_COVER_PRESETS.map((preset) => (
+          <button
+            key={preset.id}
+            type="button"
+            onClick={() => applyCover(preset.url)}
+            title={`使用预设封面：${preset.label.cn}`}
+            aria-label={`使用预设封面：${preset.label.cn}`}
+            aria-pressed={coverUrl === preset.url}
+            className={`h-12 w-20 shrink-0 overflow-hidden rounded-lg border transition ${
+              coverUrl === preset.url
+                ? "border-brand-blue ring-2 ring-brand-blue/40"
+                : "border-brand-border-subtle hover:border-brand-blue/50"
+            }`}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={preset.url} alt="" className="h-full w-full object-cover" draggable={false} />
+          </button>
+        ))}
+      </div>
+
       {presetImages && presetImages.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-brand-text-muted">从议程配图选择</span>
+          <span className="text-xs text-brand-text-muted">从议程图片选择</span>
           {presetImages.map((url) => (
             <button
               key={url}
               type="button"
-              onClick={() => {
-                setCoverUrl(url);
-                setPreview(url);
-                setNote("");
-                setError("");
-              }}
+              onClick={() => applyCover(url)}
               title="选用为封面"
               aria-label="选用为封面"
+              aria-pressed={coverUrl === url}
               className={`h-12 w-20 shrink-0 overflow-hidden rounded-lg border transition ${
                 coverUrl === url
                   ? "border-brand-blue ring-2 ring-brand-blue/40"

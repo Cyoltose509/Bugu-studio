@@ -20,6 +20,7 @@ import { t } from "@/lib/i18n/dict";
 import { showcaseKey } from "@/lib/activities/showcase";
 import { canSubmitActivityTalk } from "@/lib/activities/capabilities";
 import { isRecoTag } from "@/lib/activities/recommendation";
+import { isActivityCoverPreset } from "@/lib/activities/cover-presets";
 
 const TYPE_LABEL: Record<string, string> = {
   MEETING: "例会", COURSE: "策划公开课", ENGINE_COURSE: "引擎教学公开课", COMPETITION: "Game Jam", GENERAL: "大事件",
@@ -372,6 +373,53 @@ export async function updateActivity(id: string, formData: FormData) {
     if (showcaseResult && "error" in showcaseResult && showcaseResult.error) {
       return { error: showcaseResult.error };
     }
+  }
+
+  await invalidateActivityCaches(id);
+  return { success: true };
+}
+
+// ── 详情页快速更换封面 ────────────────────────────────────────
+/** 本站封面上传落在 R2 公共域名下的 covers/ 目录；预设封面与站内图不在此列 */
+function isOwnCoverCdnUrl(url: string): boolean {
+  const base = process.env.R2_PUBLIC_URL?.replace(/\/+$/, "");
+  const prefixes = [base ? `${base}/covers/` : "", "https://cdn.bugoostudio.com/covers/"].filter(Boolean);
+  return prefixes.some((prefix) => url.startsWith(prefix));
+}
+
+/**
+ * 活动详情页换封面：只接受品牌预设封面、本活动议程/报名里已上传的配图、
+ * 本站 R2 上已上传的封面。详情页弹窗选好即调用这里落库；后台表单仍走 updateActivity。
+ */
+export async function updateActivityCover(id: string, url: string) {
+  await requireAdmin();
+  const target = typeof url === "string" ? url.trim() : "";
+  if (!id || !target || target.length > 600) return { error: "封面地址无效" };
+  if (!/^https?:\/\/|^\/(?!\/)/.test(target)) return { error: "封面地址无效" };
+
+  const activity = await prisma.activity.findUnique({
+    where: { id },
+    select: { coverImage: true },
+  });
+  if (!activity) return { error: "活动不存在" };
+
+  const presetOrUpload = isActivityCoverPreset(target) || isOwnCoverCdnUrl(target);
+  if (!presetOrUpload) {
+    const [talk, proposal] = await Promise.all([
+      prisma.meetingTalk.findFirst({ where: { activityId: id, imageUrl: target }, select: { id: true } }),
+      prisma.meetingProposal.findFirst({ where: { activityId: id, imageUrl: target }, select: { id: true } }),
+    ]);
+    if (!talk && !proposal) return { error: "只能选用预设封面、本活动议程图片或已上传的封面" };
+  }
+
+  if (activity.coverImage === target) return { success: true };
+
+  await prisma.activity.update({ where: { id }, data: { coverImage: target } });
+
+  // 清理 R2 旧封面（best-effort）：只删自家 CDN 上传的图，预设/站内图不碰
+  const oldCover = activity.coverImage;
+  if (oldCover && isOwnCoverCdnUrl(oldCover)) {
+    deleteFromR2(oldCover).catch(() => {});
   }
 
   await invalidateActivityCaches(id);

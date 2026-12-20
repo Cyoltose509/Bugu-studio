@@ -7,6 +7,7 @@ import { formatActivitySchedule } from "@/lib/activities/datetime";
 import EngineCourseGallery from "./EngineCourseGallery";
 import type { Lang } from "@/lib/i18n/config";
 import ShareButton from "@/components/share/ShareButton";
+import ActivityCoverImage from "@/components/activities/ActivityCoverImage";
 import type { ShareCardData } from "@/lib/share";
 type CourseClassView = {
   scheduleImage?: string | null; id: string; name: string; description: string | null; coverImage: string | null;
@@ -42,8 +43,19 @@ export default function EngineCoursePage({ activity, canViewMeetingLinks, isAdmi
     avatar: item.member?.avatar || item.member?.user?.image || item.user?.image || null,
   }));
   return <main className="pb-20 animate-fade-in">
-    <header className="relative isolate min-h-[27rem] overflow-hidden bg-brand-navy text-white sm:min-h-[34rem]">
-      {activity.coverImage && <CdnImage src={activity.coverImage} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover" style={{ objectPosition: `${activity.courseCoverFocusX}% ${activity.courseCoverFocusY}%` }} />}
+    <header className="group relative isolate min-h-[27rem] overflow-hidden bg-brand-navy text-white sm:min-h-[34rem]">
+      <ActivityCoverImage
+        activityId={activity.id}
+        coverImage={activity.coverImage}
+        agendaImages={[]}
+        lang={lang}
+        isAdmin={isAdmin}
+        alt=""
+        sizes="100vw"
+        mode="cdn"
+        imgClassName="absolute inset-0 -z-20 h-full w-full object-cover"
+        imgStyle={{ objectPosition: `${activity.courseCoverFocusX}% ${activity.courseCoverFocusY}%` }}
+      />
       <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#0c1b2d] via-[#0c1b2d]/65 to-[#0c1b2d]/15" />
       <div className="mx-auto flex min-h-[27rem] max-w-6xl flex-col justify-end px-5 pb-12 pt-24 sm:min-h-[34rem] sm:pb-16">
         <p className="mb-4 text-xs font-bold uppercase tracking-[0.3em] text-[#acd5f4]">Bugoo Studio / Engine Course</p>

@@ -5,7 +5,6 @@
 
 import { Metadata, ResolvingMetadata } from "next";
 import { cache, Suspense } from "react";
-import Image from "@/components/ui/SiteImage";
 import { prisma } from "@/lib/db/prisma";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -38,7 +37,6 @@ import { cachedQuery } from "@/lib/db/cache";
 import UserAvatar from "@/components/ui/UserAvatar";
 import LogoLoading from "@/components/ui/LogoLoading";
 import { resolveActivityId } from "@/lib/activities/resolve";
-import { DEFAULT_ACTIVITY_COVER } from "@/lib/activities/constants";
 import { getActivityShowcase } from "@/lib/activities/showcase-data";
 import ActivityShowcasePage from "@/components/activities/showcase/ActivityShowcasePage";
 import { isMockDataEnabled, mockActivityByKey } from "@/lib/mock/frontend-data";
@@ -47,6 +45,7 @@ import { getLang } from "@/lib/i18n/getLang";
 import { t, type DictKey } from "@/lib/i18n/dict";
 import type { Lang } from "@/lib/i18n/config";
 import ShareButton from "@/components/share/ShareButton";
+import ActivityCoverImage from "@/components/activities/ActivityCoverImage";
 import { activityShareData, shareDescription, shareMetadata } from "@/lib/share";
 import { canSubmitActivityTalk, hasActivityTalkSection } from "@/lib/activities/capabilities";
 import { activityPhase, formatActivitySchedule } from "@/lib/activities/datetime";
@@ -63,8 +62,6 @@ const ACTIVITY_TYPE_KEYS: Record<string, DictKey> = {
   GENERAL:    "activity.type.GENERAL",
   RECOMMENDATION: "activity.type.RECOMMENDATION",
 };
-
-const DEFAULT_COVER = DEFAULT_ACTIVITY_COVER;
 
 const ACTIVITY_STATUS_KEYS: Record<string, DictKey> = {
   DRAFT:     "work.badge.DRAFT",
@@ -322,6 +319,14 @@ async function ActivityDetailContent({ params }: { params: Promise<{ id: string 
     talks: freshAgenda?.talks ?? activity.talks,
     proposals: freshAgenda?.proposals ?? activity.proposals,
   }, lang);
+  // 管理员在详情页换封面时可选的议程图片（正式议程 + 报名申请配图），去重并排除当前封面
+  const coverAgendaImages = Array.from(
+    new Set(
+      [...(freshAgenda?.talks ?? activity.talks ?? []), ...(freshAgenda?.proposals ?? activity.proposals ?? [])]
+        .map((item: any) => String(item?.imageUrl || "").trim())
+        .filter((url: string) => /^https?:\/\/|^\/(?!\/)/.test(url)),
+    ),
+  ).filter((url) => url !== activity.coverImage);
   const displayTitle = localizeActivityTitle(activity.title, lang);
   const isAdmin = session?.user?.role === "ADMIN";
   // 管理员需要能在议程为空时直接打开管理面板，预先编排任何类型的活动。
@@ -370,14 +375,17 @@ async function ActivityDetailContent({ params }: { params: Promise<{ id: string 
   const mainColumn = (
     <>
       {/* ── 封面图 ──────────────────────────────────── */}
-      <div className="mb-6 rounded-xl overflow-hidden relative aspect-video bg-brand-surface">
-        <Image
-          src={activity.coverImage || DEFAULT_COVER}
+      <div className="group mb-6 rounded-xl overflow-hidden relative aspect-video bg-brand-surface">
+        <ActivityCoverImage
+          activityId={activity.id}
+          coverImage={activity.coverImage}
+          agendaImages={coverAgendaImages}
+          lang={lang}
+          isAdmin={isAdmin}
           alt={displayTitle}
-          fill
-          className="object-cover"
           sizes="(max-width: 768px) 100vw, 896px"
           priority
+          useDefaultCover
         />
         <ActivityTypeCorner
           type={activity.type === "RECOMMENDATION" && activity.recoTag ? activity.recoTag : activity.type}
