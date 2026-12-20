@@ -14,8 +14,16 @@ interface CacheEntry<T> {
   expiry: number;
 }
 
-const memCache = new Map<string, CacheEntry<unknown>>();
-const keyRegistry = new Set<string>(); // 追踪所有设置的缓存 key
+// Next dev 会把 server action 与页面拆成不同的模块实例，模块级 Map 之间互不可见：
+// action 里 invalidateCache 清不到页面那份缓存，保存后页面仍读到旧数据（封面最长
+// 拖 120s 才更新）。挂到 globalThis 上，同一进程内所有模块实例共享同一份缓存。
+const cacheGlobal = globalThis as typeof globalThis & {
+  __bugooDbCache?: { mem: Map<string, CacheEntry<unknown>>; registry: Set<string> };
+};
+const cacheStore = (cacheGlobal.__bugooDbCache ??= { mem: new Map(), registry: new Set() });
+
+const memCache = cacheStore.mem;
+const keyRegistry = cacheStore.registry; // 追踪所有设置的缓存 key
 const CACHE_TTL = 30_000;
 
 // ── Upstash Redis（生产） ──────────────────────
