@@ -160,8 +160,12 @@ export default function ActivityCalendar({
   // 客户端维护当前查看的年月，切换月份瞬间响应
   const [cur, setCur] = useState(() => ({ year: initialYear, month: initialMonth }));
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
+  /** 已展开简介的活动：只有聚焦（居中）的那张卡片会展开 */
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  /** 每次聚焦自增，保证重复聚焦同一活动时也能重新居中 */
+  const [focusNonce, setFocusNonce] = useState(0);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const cardRefs = useRef<Map<string, HTMLAnchorElement>>(new Map());
+  const cardRefs = useRef<Map<string, HTMLDivElement>>(new Map());
 
   // 鼠标拖拽滚动状态
   const isDraggingRef = useRef(false);
@@ -173,9 +177,10 @@ export default function ActivityCalendar({
     setCur({ year: initialYear, month: initialMonth });
   }, [initialYear, initialMonth]);
 
-  // 当切换月份时，重置手动高亮
+  // 当切换月份时，重置手动高亮与展开态
   useEffect(() => {
     setHighlightedId(null);
+    setExpandedId(null);
   }, [cur.year, cur.month]);
 
   const year = cur.year;
@@ -219,39 +224,43 @@ export default function ActivityCalendar({
     return candidate?.id ?? null;
   }, [allQueue, year, month]);
 
-  const scrollToActivity = (id: string) => {
-    setHighlightedId(id);
+  /** 把某张卡片滚到左栏纵向正中 */
+  const centerCard = (id: string) => {
     const targetEl = cardRefs.current.get(id);
     const container = scrollContainerRef.current;
-    if (targetEl && container) {
-      const targetRect = targetEl.getBoundingClientRect();
-      const containerRect = container.getBoundingClientRect();
-      const scrollToY =
-        container.scrollTop +
-        (targetRect.top - containerRect.top) -
-        container.clientHeight / 2 +
-        targetRect.height / 2;
-      container.scrollTo({ top: Math.max(0, scrollToY), behavior: "smooth" });
-    }
+    if (!targetEl || !container) return;
+    const targetRect = targetEl.getBoundingClientRect();
+    const containerRect = container.getBoundingClientRect();
+    const scrollToY =
+      container.scrollTop +
+      (targetRect.top - containerRect.top) -
+      container.clientHeight / 2 +
+      targetRect.height / 2;
+    container.scrollTo({ top: Math.max(0, scrollToY), behavior: "smooth" });
   };
+
+  /**
+   * 聚焦某个活动：置为高亮 + 展开简介，并滚到左栏正中。
+   * 卡片自身点击会带 toggle（再点一次收起），日历甘特条 / 待定标签恒为展开。
+   */
+  const focusActivity = (id: string, toggle = false) => {
+    setHighlightedId(id);
+    setExpandedId((prev) => (toggle && prev === id ? null : id));
+    setFocusNonce((n) => n + 1);
+  };
+
+  // 聚焦或展开态变化后等布局稳定再居中（展开会让卡片变高）
+  useEffect(() => {
+    if (!highlightedId) return;
+    const id = highlightedId;
+    const timer = setTimeout(() => centerCard(id), 30);
+    return () => clearTimeout(timer);
+  }, [highlightedId, expandedId, focusNonce]);
 
   // 切换月份或初始化时，左栏自动连续丝滑居中定位到本月1号卡片
   useEffect(() => {
     if (!targetActivityId) return;
-    const timer = setTimeout(() => {
-      const targetEl = cardRefs.current.get(targetActivityId);
-      const container = scrollContainerRef.current;
-      if (targetEl && container) {
-        const targetRect = targetEl.getBoundingClientRect();
-        const containerRect = container.getBoundingClientRect();
-        const scrollToY =
-          container.scrollTop +
-          (targetRect.top - containerRect.top) -
-          container.clientHeight / 2 +
-          targetRect.height / 2;
-        container.scrollTo({ top: Math.max(0, scrollToY), behavior: "smooth" });
-      }
-    }, 50);
+    const timer = setTimeout(() => centerCard(targetActivityId), 50);
     return () => clearTimeout(timer);
   }, [targetActivityId]);
 
@@ -400,101 +409,128 @@ export default function ActivityCalendar({
                 ? "opacity-55 saturate-[0.55] hover:opacity-100 hover:saturate-100"
                 : "opacity-100 saturate-100";
 
+              const isExpanded = act.id === expandedId;
+
               return (
-                <Link
+                <div
                   key={act.id}
-                  href={`/activities/${act.id}`}
                   ref={(el) => {
                     if (el) cardRefs.current.set(act.id, el);
                     else cardRefs.current.delete(act.id);
                   }}
-                  onClick={(e) => {
-                    if (hasDraggedRef.current) e.preventDefault();
-                  }}
                   style={{ backgroundColor: cardBg }}
-                  className={`group block rounded-xl overflow-hidden text-white transition-all duration-200 shadow-2xs hover:shadow-md hover:brightness-105 hover:scale-[1.015] active:scale-[0.99] ${fadedClass} ${
+                  className={`group relative rounded-xl overflow-hidden text-white transition-all duration-200 shadow-2xs hover:shadow-md hover:brightness-105 hover:scale-[1.015] ${fadedClass} ${
                     isSelected ? "ring-2 ring-brand-orange ring-offset-2 ring-offset-background shadow-md opacity-100 saturate-100" : ""
                   }`}
                   title={`${displayTitle} · ${scheduleText}`}
                 >
-                  {/* 有封面则展示 16:9 高清封面 */}
-                  {hasCover && (
-                    <div className="relative aspect-[16/9] w-full overflow-hidden bg-black/20 shrink-0">
-                      <Image
-                        src={act.coverImage!}
-                        alt={displayTitle}
-                        fill
-                        className="object-cover group-hover:scale-105 transition-transform duration-300"
-                        sizes="(max-width: 1024px) 100vw, 240px"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/25" />
-                      {/* 活动类别小徽标 */}
-                      <div className="absolute top-1.5 left-1.5 z-10">
-                        <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-black/50 text-white backdrop-blur-sm">
-                          {activityTypeLabel(lang, act.type)}
-                        </span>
-                      </div>
-                      {/* 状态徽标 / 倒计时 */}
-                      <div className="absolute top-1.5 right-1.5 z-10 flex flex-col items-end gap-1">
-                        {phase === "ongoing" && (
-                          <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full text-white bg-green-500/85 backdrop-blur-sm shadow-xs">
-                            {STATUS_LABEL.ongoing[lang]}
+                  {/* 卡片本体：点击只做「居中 + 展开简介」，不跳转；跳转交给右下角箭头 */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (hasDraggedRef.current) return;
+                      focusActivity(act.id, true);
+                    }}
+                    aria-expanded={isExpanded}
+                    className="block w-full bg-transparent border-0 p-0 text-left text-inherit cursor-pointer"
+                  >
+                    {/* 有封面则展示 16:9 高清封面 */}
+                    {hasCover && (
+                      <div className="relative aspect-[16/9] w-full overflow-hidden bg-black/20 shrink-0">
+                        <Image
+                          src={act.coverImage!}
+                          alt={displayTitle}
+                          fill
+                          className="object-cover group-hover:scale-105 transition-transform duration-300"
+                          sizes="(max-width: 1024px) 100vw, 240px"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/25" />
+                        {/* 活动类别小徽标 */}
+                        <div className="absolute top-1.5 left-1.5 z-10">
+                          <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-black/50 text-white backdrop-blur-sm">
+                            {activityTypeLabel(lang, act.type)}
                           </span>
-                        )}
-                        {phase === "past" && (
-                          <span className="text-[9px] font-medium px-1.5 py-0.5 rounded-full text-white bg-black/55 backdrop-blur-sm">
-                            {STATUS_LABEL.past[lang]}
-                          </span>
-                        )}
-                        {phase === "upcoming" && startDate && (
-                          <PopupCountdown startTime={startDate} lang={lang} />
+                        </div>
+                        {/* 状态徽标 / 倒计时 */}
+                        <div className="absolute top-1.5 right-1.5 z-10 flex flex-col items-end gap-1">
+                          {phase === "ongoing" && (
+                            <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full text-white bg-green-500/85 backdrop-blur-sm shadow-xs">
+                              {STATUS_LABEL.ongoing[lang]}
+                            </span>
+                          )}
+                          {phase === "past" && (
+                            <span className="text-[9px] font-medium px-1.5 py-0.5 rounded-full text-white bg-black/55 backdrop-blur-sm">
+                              {STATUS_LABEL.past[lang]}
+                            </span>
+                          )}
+                          {phase === "upcoming" && startDate && (
+                            <PopupCountdown startTime={startDate} lang={lang} />
+                          )}
+                        </div>
+                        {act.meetingUrl && act.type !== "COURSE" && act.type !== "ENGINE_COURSE" && act.type !== "RECOMMENDATION" && (
+                          <div className="absolute bottom-1.5 right-1.5 z-10 text-[9px] px-1.5 py-0.5 rounded-full bg-black/40 text-white backdrop-blur-sm">
+                            <FluentLink size={12} /> {t(lang, "activity.online")}
+                          </div>
                         )}
                       </div>
-                      {act.meetingUrl && act.type !== "COURSE" && act.type !== "ENGINE_COURSE" && act.type !== "RECOMMENDATION" && (
-                        <div className="absolute bottom-1.5 right-1.5 z-10 text-[9px] px-1.5 py-0.5 rounded-full bg-black/40 text-white backdrop-blur-sm">
-                          <FluentLink size={12} /> {t(lang, "activity.online")}
+                    )}
+
+                    {/* 信息区域（卡片整体染色，文字比例协调紧凑） */}
+                    <div className={`p-2 sm:p-2.5 text-white flex flex-col justify-between flex-1 ${hasCover ? "min-h-[3.6rem]" : "min-h-[5.25rem]"} ${isSelected ? "pr-9" : ""}`}>
+                      {!hasCover && (
+                        <div className="flex items-center justify-between gap-1.5 mb-1">
+                          <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-white/20 text-white backdrop-blur-sm">
+                            {activityTypeLabel(lang, act.type)}
+                          </span>
+                          {phase === "ongoing" && (
+                            <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full text-white bg-green-500/85 backdrop-blur-sm shadow-xs">
+                              {STATUS_LABEL.ongoing[lang]}
+                            </span>
+                          )}
+                          {phase === "past" && (
+                            <span className="text-[9px] font-medium px-1.5 py-0.5 rounded-full text-white bg-black/35 backdrop-blur-sm">
+                              {STATUS_LABEL.past[lang]}
+                            </span>
+                          )}
+                          {phase === "upcoming" && startDate && (
+                            <PopupCountdown startTime={startDate} lang={lang} />
+                          )}
                         </div>
                       )}
-                    </div>
-                  )}
-
-                  {/* 信息区域（卡片整体染色，文字比例协调紧凑） */}
-                  <div className={`p-2 sm:p-2.5 text-white flex flex-col justify-between flex-1 ${hasCover ? "min-h-[3.6rem]" : "min-h-[5.25rem]"}`}>
-                    {!hasCover && (
-                      <div className="flex items-center justify-between gap-1.5 mb-1">
-                        <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-white/20 text-white backdrop-blur-sm">
-                          {activityTypeLabel(lang, act.type)}
-                        </span>
-                        {phase === "ongoing" && (
-                          <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full text-white bg-green-500/85 backdrop-blur-sm shadow-xs">
-                            {STATUS_LABEL.ongoing[lang]}
-                          </span>
-                        )}
-                        {phase === "past" && (
-                          <span className="text-[9px] font-medium px-1.5 py-0.5 rounded-full text-white bg-black/35 backdrop-blur-sm">
-                            {STATUS_LABEL.past[lang]}
-                          </span>
-                        )}
-                        {phase === "upcoming" && startDate && (
-                          <PopupCountdown startTime={startDate} lang={lang} />
-                        )}
+                      <div>
+                        <h4 className={`font-bold text-xs leading-snug ${isExpanded ? "line-clamp-none" : "line-clamp-1"}`}>
+                          {displayTitle}
+                        </h4>
+                        <p className="mt-0.5 text-[10px] sm:text-[11px] text-white/90 leading-tight line-clamp-1">
+                          {scheduleText}
+                        </p>
                       </div>
-                    )}
-                    <div>
-                      <h4 className="font-bold text-xs leading-snug line-clamp-1 group-hover:underline">
-                        {displayTitle}
-                      </h4>
-                      <p className="mt-0.5 text-[10px] sm:text-[11px] text-white/90 leading-tight line-clamp-1">
-                        {scheduleText}
-                      </p>
+                      {act.summary && (
+                        <p className={`mt-0.5 text-[10px] leading-relaxed ${isExpanded ? "text-white/90 line-clamp-none" : "text-white/75 line-clamp-1"}`}>
+                          {act.summary}
+                        </p>
+                      )}
                     </div>
-                    {act.summary && (
-                      <p className="mt-0.5 text-[10px] text-white/75 line-clamp-1">
-                        {act.summary}
-                      </p>
-                    )}
-                  </div>
-                </Link>
+                  </button>
+
+                  {/* 跳转箭头：只有已聚焦（居中）的卡片在 hover 时才出现 */}
+                  {isSelected && (
+                    <Link
+                      href={`/activities/${act.id}`}
+                      onClick={(e) => {
+                        if (hasDraggedRef.current) e.preventDefault();
+                      }}
+                      aria-label={lang === "en" ? `View ${displayTitle}` : `查看 ${displayTitle}`}
+                      title={lang === "en" ? "View details" : "查看详情"}
+                      className="absolute bottom-1.5 right-1.5 z-20 inline-flex h-6 w-6 items-center justify-center rounded-full bg-white text-brand-navy shadow-md opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-brand-orange hover:text-white"
+                    >
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M5 12h14" />
+                        <path d="M13 6l6 6-6 6" />
+                      </svg>
+                    </Link>
+                  )}
+                </div>
               );
             })
           )}
@@ -633,7 +669,7 @@ export default function ActivityCalendar({
                   })}
                 </div>
 
-                {/* 甘特条层：7 列网格，单机联动左侧列表滚动到该活动 */}
+                {/* 甘特条层：7 列网格，单击联动左侧列表滚动到该活动并展开简介 */}
                 <div className="relative grid grid-cols-7 gap-y-0.5 sm:gap-y-1 px-1 pb-1 pt-5 sm:pt-6 min-h-[3.35rem] sm:min-h-[3.75rem]">
                   {week.segs.map((s) => {
                     const isSingleDay = s.span === 1 && !s.contBefore && !s.contAfter;
@@ -645,7 +681,7 @@ export default function ActivityCalendar({
                       >
                         <button
                           type="button"
-                          onClick={() => scrollToActivity(s.a.id)}
+                          onClick={() => focusActivity(s.a.id)}
                           title={localizeActivityTitle(s.a.title, lang)}
                           aria-label={localizeActivityTitle(s.a.title, lang)}
                           className={`w-full flex h-[1.125rem] sm:h-[1.25rem] items-center overflow-hidden text-[10px] sm:text-[11px] font-semibold leading-none text-white hover:brightness-110 active:scale-[0.99] transition cursor-pointer text-left ${
@@ -684,7 +720,7 @@ export default function ActivityCalendar({
               <button
                 key={a.id}
                 type="button"
-                onClick={() => scrollToActivity(a.id)}
+                onClick={() => focusActivity(a.id)}
                 title={localizeActivityTitle(a.title, lang)}
                 className={`inline-block rounded-full border-l-2 px-2.5 py-0.5 text-[11px] hover:opacity-80 transition cursor-pointer ${
                   CHIP_TONE[a.type] || "bg-brand-surface text-brand-text-body border-l-brand-navy"
