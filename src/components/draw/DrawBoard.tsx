@@ -81,6 +81,22 @@ const SIZE_DEFAULTS: Record<BrushKind, number> = {
 };
 /** 吸附半径（滑杆单位，1–120 的刻度） */
 const SIZE_SNAP = 4;
+/**
+ * 每支笔的出厂笔头：笔头形状现在是每支笔各自记住的，
+ * 不给默认值的话全局默认的「圆头」会把鸭嘴笔的扁头、二值笔的方格全改掉。
+ */
+const TIP_DEFAULTS: Record<BrushKind, TipShape> = {
+  pencil: "round",
+  crayon: "round",
+  marker: "round",
+  dippen: "round",
+  fineline: "round",
+  eraser: "round",
+  /** 鸭嘴笔本身就是扁头 */
+  nib: "flat",
+  /** 像素格天然是方的 */
+  binary: "square",
+};
 /** 透明度对这几支蘸墨笔生效；橡皮、填色、文字不参与 */
 const OPACITY_TOOLS: ReadonlySet<Tool> = new Set(["nib", "dippen", "fineline", "binary", "pencil", "crayon", "marker"]);
 
@@ -259,6 +275,8 @@ export default function DrawBoard({
   /** 每支笔各自记住上次用的粗细与透明度，切笔时恢复 */
   const sizeByToolRef = useRef<Partial<Record<Tool, number>>>({ ...SIZE_DEFAULTS });
   const opacityByToolRef = useRef<Partial<Record<Tool, number>>>({});
+  /** 笔头形状同样按笔记住：鸭嘴笔默认扁头、二值笔默认方头，切过去时不能被别支笔的设置覆盖 */
+  const tipByToolRef = useRef<Partial<Record<Tool, TipShape>>>({ ...TIP_DEFAULTS });
   const sizeDraggingRef = useRef(false);
 
   const [mounted, setMounted] = useState(false);
@@ -270,7 +288,7 @@ export default function DrawBoard({
   const [color, setColor] = useState<string>(INK_COLORS[0]);
   const [size, setSize] = useState(SIZE_DEFAULTS.crayon);
   const [opacity, setOpacity] = useState(100);
-  const [tipShape, setTipShape] = useState<TipShape>("round");
+  const [tipShape, setTipShape] = useState<TipShape>(TIP_DEFAULTS.crayon);
   const [textSize, setTextSize] = useState(64);
   const [textJitter, setTextJitter] = useState(2);
   const [useHandFont, setUseHandFont] = useState(true);
@@ -907,16 +925,25 @@ export default function DrawBoard({
     if (OPACITY_TOOLS.has(tool)) opacityByToolRef.current[tool] = v;
   }
 
+  function rememberTip(v: TipShape) {
+    setTipShape(v);
+    if (tool !== "fill" && tool !== "text") tipByToolRef.current[tool] = v;
+  }
+
   function selectTool(next: Tool) {
     if (editing) void commitText();
     if (tool !== "text") sizeByToolRef.current[tool] = size;
     if (OPACITY_TOOLS.has(tool)) opacityByToolRef.current[tool] = opacity;
+    if (tool !== "fill" && tool !== "text") tipByToolRef.current[tool] = tipShape;
     if (next !== tool) {
       if (next !== "text") {
         const rememberedSize = sizeByToolRef.current[next];
         if (rememberedSize != null) setSize(rememberedSize);
       }
       setOpacity(opacityByToolRef.current[next] ?? 100);
+      if (next !== "fill" && next !== "text") {
+        setTipShape(tipByToolRef.current[next] ?? TIP_DEFAULTS[next]);
+      }
     }
     setTool(next);
   }
@@ -1002,7 +1029,7 @@ export default function DrawBoard({
             <button
               key={shape}
               type="button"
-              onClick={() => setTipShape(shape)}
+              onClick={() => rememberTip(shape)}
               aria-pressed={tipShape === shape}
               aria-label={t(`draw.tip.${shape}` as const)}
               title={t(`draw.tip.${shape}` as const)}

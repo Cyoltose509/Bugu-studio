@@ -33,6 +33,9 @@ function hash2(x: number, y: number, seed: number): number {
 /** 笔头形状：圆头 / 平头（方切）/ 方头（方帽） */
 export type TipShape = "round" | "flat" | "square";
 
+/** 段落两端的收口形状；"none" 表示这一端不外扩（首段起点已由落笔点收口） */
+type CapShape = TipShape | "none";
+
 /** 马克笔抖动修正强度：0–1，越大越跟手、越小越稳 */
 const MARKER_STABILIZE = 0.5;
 
@@ -75,6 +78,18 @@ export class Stroke {
   private sm = { x: 0, y: 0 };
   private raw = { x: 0, y: 0 };
   private lineW = 0;
+  /**
+   * 铅笔/蜡笔留一段不落：收笔时才知道它是不是最后一段，
+   * 段尾要按笔头形状收口（圆头补半圆、方头外扩、平头齐口）。
+   */
+  private pendingGrain: {
+    x1: number;
+    y1: number;
+    x2: number;
+    y2: number;
+    w: number;
+    capStart: CapShape;
+  } | null = null;
 
   constructor(ctx: CanvasRenderingContext2D, opts: StrokeOptions) {
     this.ctx = ctx;
@@ -115,9 +130,10 @@ export class Stroke {
     return this.opts.tip ?? "round";
   }
 
-  /** 橡皮也按段绘制：方帽让相邻段互相盖住，不出现发丝缝 */
+  /** 橡皮也按段绘制：平头留齐口，段间补关节圆，方帽让相邻段互相盖住不出现发丝缝 */
   private get lineCap(): CanvasLineCap {
-    return this.tip === "round" ? "round" : "square";
+    if (this.tip === "round") return "round";
+    return this.tip === "flat" ? "butt" : "square";
   }
 
   begin(x: number, y: number, pressure: number) {
@@ -143,7 +159,9 @@ export class Stroke {
     }
     if (this.isStamp) {
       this.lastW = this.grainWidth(pressure);
-      this.grainSegment(x, y, x, y, this.lastW, true);
+      this.pendingGrain = null;
+      // 落笔点整颗笔头按笔头形状落在起点：点按能留下痕迹，运笔时它就是首段起点的收口
+      this.grainSegment(x, y, x, y, this.lastW, this.tip, "none");
     } else if (kind === "nib") this.stampNib(x, y, pressure);
     else if (kind === "binary") {
       this.binaryDot(x, y);
@@ -177,8 +195,17 @@ export class Stroke {
 
     if (this.isStamp) {
       this.lastW = this.grainWidth(pressure);
-      // 段内一律圆头衔接（遮罩不叠深），端头才按笔头形状收口
-      this.grainSegment(px, py, x, y, this.lastW, false);
+      // 上一段现在确定不是最后一段，段尾用圆头接住；本段先留着不落
+      this.flushGrain("round");
+      this.pendingGrain = {
+        x1: px,
+        y1: py,
+        x2: x,
+        y2: y,
+        w: this.lastW,
+        // 首段起点已经由落笔点收口，其余段用圆头接住上一段
+        capStart: this.drawn > 0 ? "round" : "none",
+      };
     } else if (this.isLine) {
       // 线条笔：段内一律圆帽衔接，收笔时再按笔头端面整笔收口
       let w: number;
@@ -223,10 +250,20 @@ export class Stroke {
     return Math.max(1.5, this.opts.size * base * (0.9 + 0.2 * pressure));
   }
 
+  private flushGrain(capEnd: CapShape) {
+    const p = this.pendingGrain;
+    if (!p) return;
+    this.pendingGrain = null;
+    this.grainSegment(p.x1, p.y1, p.x2, p.y2, p.w, p.capStart, capEnd);
+  }
+
   /**
-   * 沿线段向笔形（胶囊 / 矩形 / 方帽）内洒颗粒。
+   * 沿线段向笔形内洒颗粒。
    * 每个像素格用确定性哈希决定留不留、留多深，所以颗粒不会沿笔迹打节，
    * 也不会在重绘时乱闪；边缘概率更低，轮廓自然毛糙。
+   *
+   * 段身只画 0..len 这一截，两端各按 capStart / capEnd 收口：
+   * 段与段之间用圆头接住（遮罩不叠深），整笔的首尾才按笔头形状收口。
    */
   private grainSegment(
     x1: number,
@@ -234,7 +271,8 @@ export class Stroke {
     x2: number,
     y2: number,
     width: number,
-    capEnds: boolean,
+    capStart: CapShape,
+    capEnd: CapShape,
   ) {
     const mctx = this.mctx;
     if (!mctx) return;
@@ -246,8 +284,6 @@ export class Stroke {
     const ux = len > 0 ? dx / len : 0;
     const uy = len > 0 ? dy / len : 0;
     const dot = len < 0.001;
-    // 段内圆头衔接填满拐角（遮罩不叠深）；端头才按笔头形状收口
-    const shape: TipShape = dot || capEnds ? this.tip : "round";
     const seed = this.opts.seed;
     // 颗粒半径：铅笔细、蜡笔粗；小笔刷时按笔宽收住
     const pr = Math.min(crayon ? 1.15 : 0.8, Math.max(0.55, r * 0.55));
@@ -256,10 +292,12 @@ export class Stroke {
     const bumpSpan = crayon ? 7 : 3;
     const holeBase = crayon ? 0.09 : 0.2;
     const holeCluster = crayon ? 0.06 : 0.09;
-    const minX = Math.floor(Math.min(x1, x2) - r - 4);
-    const maxX = Math.ceil(Math.max(x1, x2) + r + 4);
-    const minY = Math.floor(Math.min(y1, y2) - r - 4);
-    const maxY = Math.ceil(Math.max(y1, y2) + r + 4);
+    // 笔宽会被 lump/bump 调制到 r 之外，扫描框要按最宽的情况留边，否则方帽外扩会被切掉
+    const pad = r + lumpAmp * r + bumpAmp + 4;
+    const minX = Math.floor(Math.min(x1, x2) - pad);
+    const maxX = Math.ceil(Math.max(x1, x2) + pad);
+    const minY = Math.floor(Math.min(y1, y2) - pad);
+    const maxY = Math.ceil(Math.max(y1, y2) + pad);
 
     mctx.save();
     mctx.globalCompositeOperation = "source-over";
@@ -284,6 +322,9 @@ export class Stroke {
         const perp = Math.abs(perpSigned);
         let profile: number;
         if (dot) {
+          // 单点：整颗笔头落在一点上（落笔点、点按）
+          const shape = capStart;
+          if (shape === "none") continue;
           if (shape === "square") {
             const ext = Math.max(Math.abs(lu), Math.abs(lv));
             if (ext > rr) continue;
@@ -299,24 +340,23 @@ export class Stroke {
             if (d > rr) continue;
             profile = 1 - d / rr;
           }
-        } else if (shape === "flat") {
-          if (along < -0.001 || along > len + 0.001) continue;
-          if (perp > rr) continue;
-          profile = 1 - perp / rr;
-        } else if (shape === "square") {
-          const ext = along < 0 ? -along : along > len ? along - len : 0;
-          if (ext > rr || perp > rr) continue;
-          profile = 1 - Math.max(ext, perp) / rr;
-        } else {
-          const ext = along < 0 ? -along : along > len ? along - len : 0;
-          if (ext > 0) {
+        } else if (along < 0 || along > len) {
+          // 段外：按这一端该用的收口形状外扩
+          const shape = along < 0 ? capStart : capEnd;
+          // 齐口（平头）与不外扩：端面就是段身截面
+          if (shape === "none" || shape === "flat") continue;
+          const ext = along < 0 ? -along : along - len;
+          if (shape === "square") {
+            if (ext > rr || perp > rr) continue;
+            profile = 1 - Math.max(ext, perp) / rr;
+          } else {
             const d = Math.hypot(ext, perp);
             if (d > rr) continue;
             profile = 1 - d / rr;
-          } else {
-            if (perp > rr) continue;
-            profile = 1 - perp / rr;
           }
+        } else {
+          if (perp > rr) continue;
+          profile = 1 - perp / rr;
         }
         // 石墨/蜡质透出的纸纹孔洞：单点 + 2x2 成簇，沿笔迹还有浓淡带
         // 石墨/蜡质透出的纸纹孔洞：单点 + 成簇 + 大块齿孔，沿笔迹还有浓淡带
@@ -358,16 +398,25 @@ export class Stroke {
     const ctx = this.paint;
     const eraser = this.opts.kind === "eraser";
     const w = Math.max(1, this.opts.size * (eraser ? 1.1 : 1) * (0.8 + 0.4 * pressure));
+    const r = w / 2;
     ctx.save();
     ctx.globalCompositeOperation = eraser ? "destination-out" : "source-over";
     ctx.fillStyle = this.opts.color;
-    ctx.beginPath();
-    ctx.arc(x, y, w / 2, 0, Math.PI * 2);
-    ctx.fill();
+    if (this.tip === "square") {
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    } else if (this.tip === "flat") {
+      ctx.translate(x, y);
+      ctx.rotate(Math.atan2(this.lastDir.y, this.lastDir.x));
+      ctx.fillRect(-r * 0.4, -r, r * 0.8, r * 2);
+    } else {
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
   }
 
-  /** 橡皮按段擦除（destination-out）；段内方帽互相盖住，不留发丝缝 */
+  /** 橡皮按段擦除（destination-out）；方帽让相邻段互相盖住，平头留齐口但段间补关节圆 */
   private segment(x1: number, y1: number, x2: number, y2: number, pressure: number) {
     const ctx = this.ctx;
     const w = Math.max(1, this.opts.size * 1.1 * (0.8 + 0.4 * pressure));
@@ -382,6 +431,12 @@ export class Stroke {
     ctx.moveTo(x1, y1);
     ctx.lineTo(x2, y2);
     ctx.stroke();
+    // 齐口段在拐弯处会留一道楔形缝没擦到，补个关节圆；首段起点不补，保持齐口
+    if (this.tip === "flat" && this.drawn > 0) {
+      ctx.beginPath();
+      ctx.arc(x1, y1, w / 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
   }
 
@@ -477,13 +532,16 @@ export class Stroke {
     ctx.save();
     ctx.globalCompositeOperation = "source-over";
     ctx.fillStyle = this.opts.color;
-    // 端面裁剪：关节圆半径可能比线段还长，笔身不能越过首尾端面
+    // 只裁关节圆、不裁笔身。整笔按首尾两个端面裁剪的话，凡是绕回起点的笔迹
+    // （圆环、螺旋、回头笔画）都会被切掉一大段，收笔重画时笔画凭空消失。
+    // 段身四边形首尾都是齐口，本来就不会越过端面；真正可能越界的只有紧邻首尾的
+    // 关节圆（段长小于半径时），所以只给这两个关节圆各按自己的端面裁一次。
     const B = Math.hypot(ctx.canvas.width, ctx.canvas.height) * 2;
-    const clipAt = (x: number, y: number, ux: number, uy: number, sign: number) => {
+    const keepAheadOf = (x: number, y: number, ux: number, uy: number) => {
       const nx = -uy * B;
       const ny = ux * B;
-      const fx = sign * ux * B;
-      const fy = sign * uy * B;
+      const fx = ux * B;
+      const fy = uy * B;
       ctx.beginPath();
       ctx.moveTo(x + nx, y + ny);
       ctx.lineTo(x + fx + nx, y + fy + ny);
@@ -492,8 +550,6 @@ export class Stroke {
       ctx.closePath();
       ctx.clip();
     };
-    clipAt(first.x1, first.y1, ux1, uy1, 1);
-    clipAt(last.x2, last.y2, uxN, uyN, -1);
 
     let prevW = first.w;
     for (let i = 0; i < n; i++) {
@@ -514,10 +570,13 @@ export class Stroke {
         if (i > 0) {
           // 关节圆只补拐弯外侧的楔形缺口：半径取两段共用的边界宽度，
           // 取 max 会在加粗/收锋段上凸出一圈鼓包，像一串珠子
-          const r = prevW / 2;
+          ctx.save();
+          if (i === 1) keepAheadOf(first.x1, first.y1, ux1, uy1);
+          if (i === n - 1) keepAheadOf(last.x2, last.y2, -uxN, -uyN);
           ctx.beginPath();
-          ctx.arc(s.x1, s.y1, r, 0, Math.PI * 2);
+          ctx.arc(s.x1, s.y1, prevW / 2, 0, Math.PI * 2);
           ctx.fill();
+          ctx.restore();
         }
       }
       prevW = s.w;
@@ -564,9 +623,19 @@ export class Stroke {
     ctx.fillStyle = this.opts.color;
     ctx.translate(x, y);
     ctx.rotate(-0.62);
-    ctx.beginPath();
-    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-    ctx.fill();
+    // 鸭嘴笔默认是平头（固定角度的扁椭圆，横竖走向自然出粗细变化）；
+    // 笔头形状在这里改的是盖章本身的截面：圆头成圆点，方头成方块。
+    if (this.tip === "round") {
+      ctx.beginPath();
+      ctx.arc(0, 0, rx, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (this.tip === "square") {
+      ctx.fillRect(-rx, -rx, rx * 2, rx * 2);
+    } else {
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
   }
 
@@ -581,7 +650,14 @@ export class Stroke {
     ctx.save();
     ctx.globalCompositeOperation = "source-over";
     ctx.fillStyle = this.opts.color;
-    ctx.fillRect(gx, gy, c, c);
+    // 像素格只有方格一种网格形状，圆头画圆点，平头/方头保持方格
+    if (this.tip === "round") {
+      ctx.beginPath();
+      ctx.arc(gx + c / 2, gy + c / 2, c / 2, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.fillRect(gx, gy, c, c);
+    }
     ctx.restore();
   }
 
@@ -624,11 +700,8 @@ export class Stroke {
       this.prev = null;
       return;
     }
-    // 铅笔/蜡笔收笔按笔头形状补一个端头（中间段是平头）
-    if (this.isStamp && this.prev && this.drawn > 0 && this.lastW > 0) {
-      const { x, y } = this.prev;
-      this.grainSegment(x, y, x, y, this.lastW, true);
-    }
+    // 铅笔/蜡笔：留着没落的那一段就是最后一笔，段尾按笔头形状收口
+    if (this.isStamp) this.flushGrain(this.tip);
     if (this.useMask && !this.isStamp) this.paintMask();
     this.prev = null;
   }
