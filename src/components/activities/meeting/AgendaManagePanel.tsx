@@ -108,9 +108,17 @@ export default function AgendaManagePanel({
   const [menuPos, setMenuPos] = useState<{ top?: number; bottom?: number; right: number } | null>(null);
   const plusBtnRef = useRef<HTMLButtonElement>(null);
   const [draft, setDraft] = useState<"SHARE" | "SHOWCASE" | null>(null);
+  const [savedBanner, setSavedBanner] = useState(false);
   const editorKey = initialTalks.map((tk) => tk.id || "").join(",");
   const manageLabel = open ? t("activityDetail.exitManage") : t("activityDetail.enterManage");
   const plusLabel = addLabel ?? t("meeting.addAgenda");
+
+  // 保存成功的 banner：自动消失，也可手动关掉
+  useEffect(() => {
+    if (!savedBanner) return;
+    const timer = window.setTimeout(() => setSavedBanner(false), 4000);
+    return () => window.clearTimeout(timer);
+  }, [savedBanner]);
 
   // 下拉菜单点外部关闭
   useEffect(() => {
@@ -189,6 +197,8 @@ export default function AgendaManagePanel({
               type="button"
               onClick={() => {
                 setMenuOpen(false);
+                // 再次进入编辑态时把上一次的「已保存」提示收掉
+                setSavedBanner(false);
                 setOpen((v) => !v);
               }}
               title={manageLabel}
@@ -233,6 +243,37 @@ export default function AgendaManagePanel({
             : null}
         </span>
       </div>
+      {savedBanner && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="mb-3 flex items-center gap-2.5 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.08] px-3.5 py-2.5 text-sm text-emerald-700 dark:text-emerald-300"
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden
+            className="shrink-0"
+          >
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+          <span className="min-w-0 flex-1">{t("meetingTalks.saved")}</span>
+          <button
+            type="button"
+            onClick={() => setSavedBanner(false)}
+            aria-label={t("draw.close")}
+            className="shrink-0 rounded-lg p-1 text-xs text-emerald-700/70 transition-colors hover:bg-emerald-500/10 dark:text-emerald-300/70"
+          >
+            ✕
+          </button>
+        </div>
+      )}
       {open && isAdmin && (
         <div className="mb-3 space-y-3">
           {unlistedProposals.length > 0 && (
@@ -268,6 +309,12 @@ export default function AgendaManagePanel({
             activityId={activityId}
             initialTalks={initialTalks}
             framed={false}
+            // 保存成功：直接退出编辑态回到常规议程展示，成功反馈交给下面的 banner。
+            // 编辑器里不再留行内「已保存」+ 转圈按钮那种自相矛盾的状态。
+            onSaved={() => {
+              setOpen(false);
+              setSavedBanner(true);
+            }}
           />
         </div>
       )}

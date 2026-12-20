@@ -5,7 +5,6 @@ import { useState, useTransition, useRef, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { saveMeetingTalks } from "@/app/admin/activities/actions";
 import { parseBvId, bilibiliWatchUrl } from "@/lib/activities/constants";
-import { SubmitButton } from "@/components/ui/SubmitButton";
 import UserAvatar from "@/components/ui/UserAvatar";
 import PlusIcon from "@/components/ui/PlusIcon";
 import { useLang } from "@/lib/i18n/LangProvider";
@@ -47,6 +46,11 @@ type Props = {
   embedded?: boolean;
   /** false：活动详情里对照完成态议程行编辑，不要外框 */
   framed?: boolean;
+  /**
+   * 保存成功回调。给了它就由父级收尾（退出编辑态 + banner 提示），
+   * 编辑器自己不再显示行内「已保存」，避免按钮还转着圈旁边又冒绿字。
+   */
+  onSaved?: () => void;
 };
 
 let keySeq = 0;
@@ -88,7 +92,7 @@ function GripIcon() {
   );
 }
 
-export default function MeetingTalksEditor({ activityId, initialTalks = [], embedded = false, framed = true }: Props) {
+export default function MeetingTalksEditor({ activityId, initialTalks = [], embedded = false, framed = true, onSaved }: Props) {
   const { lang } = useLang();
   const router = useRouter();
   const [talks, setTalks] = useState<TalkDraft[]>(
@@ -282,8 +286,15 @@ export default function MeetingTalksEditor({ activityId, initialTalks = [], embe
         setMessage({ type: "err", text: result.error });
         return;
       }
-      setMessage({ type: "ok", text: t(lang, "meetingTalks.saved") });
+      // 父级接了 onSaved 就由它收尾（退出编辑态 + banner）；refresh 与退出都发生在
+      // 同一个 transition 里，transition 要等新 RSC 数据到位才提交，
+      // 所以退出后渲染的时间轴已经是刷新后的数据，不会闪一下旧内容。
       router.refresh();
+      if (onSaved) {
+        onSaved();
+        return;
+      }
+      setMessage({ type: "ok", text: t(lang, "meetingTalks.saved") });
       if (result?.talks) {
         setTalks(
           result.talks.length > 0
@@ -612,14 +623,34 @@ export default function MeetingTalksEditor({ activityId, initialTalks = [], embe
           {t(lang, "meetingTalks.addRow")}
         </button>
         {!embedded && (
-          <SubmitButton
+          // 不用 SubmitButton：它靠 useFormStatus，在 onSubmit + startTransition 的表单里
+          // 反映不出真实提交状态（保存完了还转圈）。直接用本组件的 transition pending，
+          // 按钮显示什么就一定对应真实状态。
+          <button
             type="submit"
             disabled={pending}
-            className="btn-primary px-5 py-2 rounded-lg text-sm font-medium"
-            pendingText={t(lang, "common.saving")}
+            className={`btn-primary px-5 py-2 rounded-lg text-sm font-medium transition-all duration-150 hover:opacity-90 active:scale-[0.98] ${
+              pending ? "opacity-60 cursor-not-allowed !scale-100" : ""
+            }`}
           >
-            {t(lang, "meetingTalks.save")}
-          </SubmitButton>
+            {pending ? (
+              <span className="inline-flex items-center gap-1.5">
+                <svg
+                  className="animate-spin h-3 w-3"
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  aria-hidden
+                >
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                  <path className="opacity-75" fill="currentColor" d="M12 4a8 8 0 018 8h-4a4 4 0 00-4-4V4z" />
+                </svg>
+                {t(lang, "common.saving")}
+              </span>
+            ) : (
+              t(lang, "meetingTalks.save")
+            )}
+          </button>
         )}
         {message && (
           <span
