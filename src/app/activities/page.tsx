@@ -14,7 +14,6 @@ import ActivityTypeCorner from "@/components/activities/ActivityTypeCorner";
 import ActivityCard from "@/components/activities/ActivityCard";
 import ActivityCalendar, { BAR_TONE } from "@/components/activities/ActivityCalendar";
 import ActivitiesHeroSection, { HeroCard, RecoCard } from "@/components/activities/ActivitiesHeroSection";
-import SnapSections from "@/components/activities/SnapSections";
 import Countdown from "@/components/activities/Countdown";
 import AgendaTimeline, { type AgendaTimelineItem } from "@/components/activities/meeting/AgendaTimeline";
 import { AgendaTypeTag, AgendaSpeaker, agendaTypeLabel } from "@/components/activities/meeting/AgendaRow";
@@ -346,9 +345,6 @@ export default async function ActivitiesPage({
         }
       >
 
-        {/* 非日历视图才开「三段」轻吸附（日历是一屏定高视图，不参与） */}
-        {!isCalendar && <SnapSections />}
-
         {/* 页面头：非日历视图（网格档案）保留顶栏大标题
             标题与按钮同一行（竖屏也如此），简介另起一行，窄屏时缩小字号 */}
         {!isCalendar && (
@@ -409,7 +405,7 @@ export default async function ActivitiesPage({
         )}
 
         {hero && (
-            <section className="mb-12 snap-block">
+            <section className="mb-12">
               {hasHeroAgenda ? (
               <div className="grid lg:grid-cols-5 gap-6 lg:gap-8">
                 <div className="min-w-0 lg:col-span-3">
@@ -441,7 +437,7 @@ export default async function ActivitiesPage({
         )}
 
         {/* 段二：活动列表（即将开始 / 进行中 / 活动推荐） */}
-        <div className="snap-block">
+        <div>
         {/* 主活动没有议程时这两段归 ActivitiesHeroSection 管，避免同一条活动渲染两遍 */}
         {!heroOwnsSidebarFeed && restUpcoming.length > 0 && (
           <section className="mb-12">
@@ -482,7 +478,7 @@ export default async function ActivitiesPage({
         </div>
 
         {/* 段三：活动档案 */}
-        <div className="snap-block">
+        <div>
         {safePast.length > 0 && (
             <section>
               <SectionTitle
