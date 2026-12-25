@@ -3,6 +3,7 @@ export const DEFAULT_ACTIVITY_LOCATION = "总图书馆未来学习中心";
 
 export const ACTIVITY_LOCATION_PRESETS = [
   DEFAULT_ACTIVITY_LOCATION,
+  "各地站点",
 ] as const;
 
 /** 未上传封面时使用的默认图（例会等无封面时回退） */

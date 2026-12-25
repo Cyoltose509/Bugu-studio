@@ -81,12 +81,25 @@ describe("createActivity 结束日期可选", () => {
     expect(created().endTime).toEqual(new Date("2026-11-27T23:59:59+08:00"));
   });
 
-  it("连开始日期都没填时仍然报错", async () => {
+  it("开始日期留空时按待定创建，不再报错", async () => {
     const res = await createActivity(
       form({ type: "GENERAL", title: "无日期", startTime: "", endTime: "", status: "PUBLISHED" }),
     );
 
-    expect(res).toEqual({ error: "请选择开始日期，或改为待定" });
-    expect(mocks.activityCreate).not.toHaveBeenCalled();
+    expect(res).toEqual({ success: true, id: "act-1", slug: "slug-1" });
+    expect(created().timePending).toBe(true);
+    expect(created().startTime).toBeNull();
+    expect(created().endTime).toBeNull();
+    expect(created().title).toBe("无日期");
+  });
+
+  it("只填了结束日期、开始日期留空时同样按待定处理，结束日期被忽略", async () => {
+    await createActivity(
+      form({ type: "GENERAL", title: "只有结束", startTime: "", endTime: "2026-11-27", status: "PUBLISHED" }),
+    );
+
+    expect(created().timePending).toBe(true);
+    expect(created().startTime).toBeNull();
+    expect(created().endTime).toBeNull();
   });
 });

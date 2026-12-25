@@ -84,7 +84,7 @@ export default function CreateActivityPage() {
   }
 
   async function handleSubmit(formData: FormData) {
-    // 标题为空时自动生成
+    // 标题为空时自动生成（待定时没有日期可拼，由服务端回落到「新+活动类型」）
     if (!(formData.get("title") as string).trim() && startTime && !timePending) {
       formData.set("title", getDefaultTitle());
     }

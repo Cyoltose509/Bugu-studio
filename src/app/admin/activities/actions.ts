@@ -88,11 +88,11 @@ function readSchedule(formData: FormData):
   | { error: string }
   | { timePending: true; courseHasClock: false; startTime: null; endTime: null; startRaw?: undefined }
   | { timePending: false; courseHasClock: boolean; startTime: Date; endTime: Date; startRaw: string } {
-  if (formData.get("timePending") === "on") {
+  const startTime = ((formData.get("startTime") as string) || "").trim();
+  // 不填开始日期直接按待定处理：给「指定日期」时留空、勾选过待定又清掉勾选，都不再报错
+  if (formData.get("timePending") === "on" || !startTime) {
     return { timePending: true, courseHasClock: false, startTime: null, endTime: null };
   }
-  const startTime = ((formData.get("startTime") as string) || "").trim();
-  if (!startTime) return { error: "请选择开始日期，或改为待定" };
   // 结束日期非必填：留空即开始日期当天（parse 时 end 侧补 23:59:59）
   const endTime = ((formData.get("endTime") as string) || "").trim() || startTime.split("T")[0];
   const courseHasClock = formData.get("courseHasClock") === "on";
