@@ -228,15 +228,16 @@ const F_GEORGIA_TNR: React.CSSProperties = {fontFamily: "Georgia,'Times New Roma
 
 // ═══════════════════════════════════════════════════════
 //  橄榄枝（月桂叶）：程序化生成，左右对称，像括号一样包住奖项
-//  参考样式：小椭圆叶密集排列在弧线两侧，颜色用 --np-laurel（青色）
+//  经典月桂枝画法：一条弧形主茎 + 6~7 对疏朗的对生尖叶，叶片中脉镂空，
+//  顶端收一片顶叶、底部留一截茎。颜色用 --np-laurel（青色）
 // ═══════════════════════════════════════════════════════
-const LAUREL_VIEWBOX = "0 0 80 200";
+const LAUREL_VIEWBOX = "0 0 76 200";
 
 function LaurelBranch({flip = false, className = ""}: { flip?: boolean; className?: string }) {
-    // 茎是一条左开口的二次贝塞尔曲线，像半个括号 "("
-    const P0 = { x: 54, y: 10 };
-    const P1 = { x: 2, y: 100 };
-    const P2 = { x: 54, y: 190 };
+    // 茎是一条左开口的二次贝塞尔曲线，像半个括号 "("，自下而上生长
+    const P0 = { x: 52, y: 194 };
+    const P1 = { x: -8, y: 100 };
+    const P2 = { x: 46, y: 10 };
 
     const bezier = (t: number) => {
         const a = (1 - t) * (1 - t);
@@ -255,47 +256,55 @@ function LaurelBranch({flip = false, className = ""}: { flip?: boolean; classNam
         return (Math.atan2(dy, dx) * 180) / Math.PI;
     };
 
-    // 平滑的茎路径
     const stemPath = `M ${P0.x},${P0.y} Q ${P1.x},${P1.y} ${P2.x},${P2.y}`;
 
-    // 叶片：带尖端的披针形（参考图不是钝椭圆，是两头尖的细叶）
-    const leafPath = (len: number, wid: number) =>
-        `M 0,0 C ${len * 0.28},${-wid} ${len * 0.72},${-wid * 0.85} ${len},0` +
-        ` C ${len * 0.72},${wid * 0.85} ${len * 0.28},${wid} 0,0 Z`;
+    // 叶片：两头尖的披针形，中脉用 evenodd 镂空（不依赖背景色，昼/夜模式都成立）
+    const leafPath = (len: number, wid: number, vein: number) =>
+        `M 0,0 C ${len * 0.25},${-wid} ${len * 0.7},${-wid * 0.9} ${len},0` +
+        ` C ${len * 0.7},${wid * 0.9} ${len * 0.25},${wid} 0,0 Z` +
+        (vein > 0
+            ? ` M ${len * 0.14},0 L ${len * 0.5},${-vein} L ${len * 0.84},0 L ${len * 0.5},${vein} Z`
+            : "");
 
-    // 羽状对生叶：每个节点沿茎两侧各出一片，密集交叠成一条粗羽枝
+    const PAIRS = 7;
+    const T0 = 0.1;
+    const T1 = 0.86;
+    const LEN_MAX = 27;
+    const LEN_MIN = 13;
+    const WID = 8;
+    const SPREAD = 44;
+    const VEIN = 1.2;
+
+    // 中段叶最大，向两端渐小
+    const leafLen = (k: number) => LEN_MIN + (LEN_MAX - LEN_MIN) * Math.sin(Math.PI * (0.18 + 0.72 * k));
+
     const leaves: React.ReactElement[] = [];
-    const PAIRS = 16;
     for (let i = 0; i < PAIRS; i++) {
-        const t = 0.04 + (i / (PAIRS - 1)) * 0.88;  // 0.04 ~ 0.92
+        const k = i / (PAIRS - 1);
+        const t = T0 + k * (T1 - T0);
         const p = bezier(t);
         const theta = tangentDeg(t);
-        // 中段叶最大，向两端渐小
-        const sizeFactor = 1 - 0.3 * Math.abs(t - 0.48) * 2;
-        const len = 16 * sizeFactor;
-        const wid = 6.0 * sizeFactor;
+        const len = leafLen(k);
+        const wid = WID * (len / LEN_MAX);
         for (const side of [1, -1]) {
             leaves.push(
-                <path key={`${i}-${side}`} d={leafPath(len, wid)}
-                      transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${(theta + side * 62).toFixed(1)})`}/>
+                <path key={`${i}-${side}`} d={leafPath(len, wid, VEIN)} fillRule="evenodd"
+                      transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${(theta + side * SPREAD).toFixed(1)})`}/>
             );
         }
     }
-    // 两端各补一片沿茎延长线的顶叶
-    for (const t of [0, 1]) {
-        const p = bezier(t);
-        const theta = tangentDeg(t);
-        leaves.push(
-            <path key={`tip-${t}`} d={leafPath(7.5, 2.4)}
-                  transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${theta.toFixed(1)})`}/>
-        );
-    }
+    // 顶端收一片沿茎延长线的顶叶
+    const tip = bezier(1);
+    leaves.push(
+        <path key="tip" d={leafPath(17, 5.5, VEIN)} fillRule="evenodd"
+              transform={`translate(${tip.x.toFixed(1)} ${tip.y.toFixed(1)}) rotate(${tangentDeg(1).toFixed(1)})`}/>
+    );
 
     return (
         <svg viewBox={LAUREL_VIEWBOX} className={className} aria-hidden="true"
              fill="currentColor"
-             style={{transform: flip ? "scale(-1, -1)" : "scaleY(-1)"}}>
-            <path d={stemPath} fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round"/>
+             style={{transform: flip ? "scaleX(-1)" : undefined}}>
+            <path d={stemPath} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"/>
             {leaves}
         </svg>
     );
